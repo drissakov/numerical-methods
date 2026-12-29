@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Numerical methods explained</title>
+<meta name="claude:search" content="Interactive study page for numerical methods, split into Assignment 1 (root finding: bisection, fixed-point, Newton, secant, false position, Muller) and Assignment 2 (linear systems, matrix inversion, eigenvalues). Each of the 16 methods plays step by step with a picture, a plain-English explanation with Russian terms in brackets, the formula, Python code with notes for every block, a script to say aloud and self-test questions.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#566270,#a3afbb);--line:light-dark(#d9dfe5,#2f3942);--soft:light-dark(#f2f4f6,#1a2027);--y:#ffd84a;--ytint:light-dark(#fff3c0,#3d3617);--blue:light-dark(#1f5fd0,#7fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:26px max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+h3{font-size:20px;line-height:1.25;margin:0 0 10px;font-weight:700}
+p{margin:0 0 10px;max-width:70ch}.ru{color:var(--mut);font-weight:500}
+code,pre{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13.5px}code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto;line-height:1.5}
+button,select{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header .in{display:grid;gap:16px}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}.top span{color:var(--mut)}
+.as{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.as button{text-align:left;padding:12px 16px;line-height:1.3}.as small{display:block;font-weight:500;font-size:14px;color:var(--mut)}
+.as [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.as [aria-pressed=true] small{color:inherit;opacity:.8}
+#pick{display:flex;flex-wrap:wrap;gap:8px 18px}.grp>span{display:block;font-size:14px;color:var(--mut);margin-bottom:3px}.grp button{margin:0 7px 5px 0}
+#pick [aria-pressed=true]{background:var(--y);border-color:var(--y);color:#101418}
+@media(max-width:600px){#pick button{padding:6px 11px;font-size:15px}}
+</style>
+<header class="band" style="padding-bottom:8px"><div class="in">
+  <div class="top"><h1>Numerical methods explained</h1><span id="count"></span></div>
+  <div class="as">
+    <button id="as1">Assignment 1<small>Find x where f(x) = 0. 6 methods</small></button>
+    <button id="as2">Assignment 2<small>Systems, inverse matrix, eigenvalues. 10 methods</small></button>
+  </div>
+  <nav id="pick" aria-label="Methods"></nav>
+</div></header>
+
+<style>
+.idea{font-size:18px}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;margin-top:18px}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.pic{border:1.5px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.pic svg{display:block;width:100%}.pic svg text{font:600 13px Manrope,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.now{background:var(--y);color:#101418;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.now .ru{color:#4d4310}.now p{margin:0}.now b{font-weight:800}.now code{background:#ffffff80;color:#101418}
+.now h3{margin:0}.say{flex:1;font-size:17px}.say p+p{margin-top:8px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}.ctl button{background:#fff;color:#101418;border-color:#10141833}.ctl #next{background:#101418;color:#fff;flex:1}
+.ctl button:disabled{opacity:.4;cursor:default}
+input[type=range]{width:100%;height:30px;accent-color:var(--ink)}.now input{accent-color:#101418}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px}.opts label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+table{border-collapse:collapse}
+.mat{border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:6px;font-variant-numeric:tabular-nums}
+.mat td{padding:6px 11px;text-align:right;font-weight:600;white-space:nowrap}.mat .aug{border-left:1.5px dashed var(--mut)}
+.mat .p{background:var(--y);color:#101418}.mat .r{background:var(--ytint)}.mat .d{color:var(--mut)}
+.ms{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}.ms figure{margin:0}.ms figcaption{font-size:14px;color:var(--mut);margin-bottom:4px}.op{font-size:22px;font-weight:700}
+.chip{display:inline-block;padding:0 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-variant-numeric:tabular-nums}.chip.n{background:var(--y);border-color:var(--y);color:#101418}
+.eq{font-size:16px;font-weight:600;line-height:2}
+.trk{display:grid;grid-template-columns:28px minmax(0,1fr) 84px;gap:8px;align-items:center;font-weight:600;font-variant-numeric:tabular-nums}
+.trk div{height:12px;background:var(--soft);border-radius:6px;position:relative}.trk i{position:absolute;top:-5px;width:3px;height:22px;background:var(--ink)}.trk u{position:absolute;top:-3px;width:18px;height:18px;border-radius:50%;margin-left:-8px;background:var(--y);border:2px solid var(--ink)}
+.dg{max-height:300px;overflow-y:auto;font-variant-numeric:tabular-nums}.dg div{display:flex;gap:14px;padding:3px 8px;font-size:17px;border-radius:6px}.dg div[aria-current=true]{background:var(--ytint)}.dg span:first-child{width:62px;color:var(--mut);font-size:14px;align-self:center}.dg b{background:var(--y);color:#101418;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 36px}@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.fx{font-size:clamp(18px,2.2vw,23px);font-weight:700;padding:12px 0 14px;overflow-x:auto}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px;max-width:70ch}
+.soft{background:var(--soft)}
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px 22px;padding:10px 12px;border-top:1px solid var(--line)}.row p{margin:0;font-size:15.5px}.row.on{background:var(--ytint);border-radius:8px}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}}
+.speak{font-size:19px;line-height:1.6;max-width:64ch}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:700;padding:9px 0;min-height:44px}details p{padding-bottom:6px}
+.cmp{width:100%}.cmp th{text-align:left;font-size:14px;color:var(--mut);font-weight:600}.cmp td,.cmp th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}.cmp td:first-child{font-weight:700}
+.cmp button{padding:4px 10px;text-align:left}
+.bar{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px;font-weight:600}.bar div{display:flex;align-items:center;gap:8px}.bar i{height:24px;border-radius:0 4px 4px 0;background:var(--ink)}.bar.b i{background:var(--y)}
+dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}@media(max-width:700px){dl{grid-template-columns:minmax(0,1fr)}}dt{font-weight:700}dd{margin:0}
+@media(max-width:600px){.mat td{padding:5px 7px;font-size:14px}table.cmp{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:500;color:var(--mut)}}
+</style>
+<main id="view"></main>
+
+<script>
+const $=i=>document.getElementById(i);
+const T=s=>s.replace(/\[\[(.+?)\|(.+?)\]\]/g,'$1 <span class="ru">($2)</span>').replace(/`(.+?)`/g,'<code>$1</code>');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const trim=(v,d)=>{let s=v.toFixed(d);if(s.includes('.'))s=s.replace(/\.?0+$/,'');return(s==='-0'?'0':s).replace('-','−')};
+const n=(v,d=4)=>{if(v===0||Math.abs(v)<1e-14)return'0';if(Math.abs(v)>=.5*10**-d)return trim(v,d);const[m,e]=v.toExponential(1).split('e');return m.replace('-','−')+'·10<sup>−'+Math.abs(e)+'</sup>'};
+const nx=v=>trim(v,7);const m4=v=>trim(v,4);const sub=i=>'₀₁₂₃₄₅₆₇₈₉'[i];
+const par=v=>v<0?'('+n(v)+')':n(v);
+
+/* ---------- Assignment 1: the maths ---------- */
+const PR={
+ cubic:{name:'f(x) = x³ − x − 2 (from your file)',f:x=>x**3-x-2,df:x=>3*x*x-1,g:x=>Math.cbrt(x+2),gl:'g(x) = ∛(x + 2)',br:[1,2],x0:1.5,see:3,seeg:-1,mu:[0,1,2],R:[-1.6,3.2],G:[-2,3]},
+ cos:{name:'f(x) = cos x − x',f:x=>Math.cos(x)-x,df:x=>-Math.sin(x)-1,g:x=>Math.cos(x),gl:'g(x) = cos x',br:[0,1],x0:.5,see:1.6,seeg:0,mu:[0,.5,1],R:[-.5,1.8],G:[-.3,1.4]},
+ sq:{name:'f(x) = x² − 2',f:x=>x*x-2,df:x=>2*x,g:x=>(x+2/x)/2,gl:'g(x) = (x + 2/x) / 2',br:[1,2],x0:1,see:3,seeg:3,mu:[1,1.5,2],R:[-.4,3.2],G:[.4,3.3]}};
+for(const p of Object.values(PR)){let x=p.x0;for(let i=0;i<30;i++)x-=p.f(x)/p.df(x);p.root=x}
+const sg=v=>v>0?'<b>+</b>':v<0?'<b>−</b>':'<b>0</b>';
+const okay=(c,a,b)=>c?`<p><b>Stop.</b> ${a}</p>`:`<p><b>Stop.</b> ${b}</p>`;
+
+function bracket(P,tol,kind){
+ let[a,b]=P.br,fa=P.f(a),fb=P.f(b);const B=kind==='bis';
+ const S=[{h:'Start',say:`<p>Left end a = ${nx(a)}: height f(a) = ${n(fa)}, sign ${sg(fa)}.</p><p>Right end b = ${nx(b)}: height f(b) = ${n(fb)}, sign ${sg(fb)}.</p><p>The signs are different, so the curve must cross zero somewhere between them. The root is trapped.</p>`,pts:[[a,'a'],[b,'b']],keep:[a,b],on:['s','c']}];
+ for(let k=1;k<=1000;k++){
+  const x=B?(a+b)/2:b-fb*(b-a)/(fb-fa),fx=P.f(x),c1=Math.abs(fx)<=tol,st=c1||(B?(b-a)/2:Math.abs(b-a))<=tol,left=(fa>0)!==(fx>0);
+  let say=B?`<p>The middle of ${nx(a)} and ${nx(b)} is <b>${nx(x)}</b>. The height there is ${n(fx)}, sign ${sg(fx)}.</p>`:`<p>Draw a straight line between the two ends of the curve. It crosses zero at <b>${nx(x)}</b>. The height of the real curve there is ${n(fx)}, sign ${sg(fx)}.</p>`;
+  say+=st?okay(c1,`The height is almost 0 (smaller than tol = ${tol}). Answer: x ≈ ${nx(x)}.`,`The interval is now tiny (smaller than tol = ${tol}). Answer: x ≈ ${nx(x)}.`):left?`<p>The left end has the opposite sign, so the root is in the <b>left</b> part. Throw the right part away: new b = ${nx(x)}.</p>`:`<p>The left end has the same sign, so the root cannot be trapped there. It is in the <b>right</b> part. New a = ${nx(x)}.</p>`;
+  const s={h:'Step '+k,k,x,say,pts:[[a,'a'],[b,'b'],[x,B?'middle':'x',1]],on:st?['m','stop']:['m','half'],keep:st?[a,b]:left?[a,x]:[x,b],drop:st?0:left?[x,b]:[a,x]};
+  if(!B)s.ln=[a,fa,(fb-fa)/(b-a)];S.push(s);if(st)break;
+  if(left){b=x;fb=fx}else{a=x;fa=fx}}
+ return S}
+function fixedP(P,tol,see){
+ let x=see?P.seeg:P.x0;const web=[x],S=[{h:'Start',x,k:0,g:1,web:[x],say:`<p>Rewrite f(x) = 0 as x = g(x). Here ${P.gl}.</p><p>First guess: x₀ = <b>${nx(x)}</b>. We look for the place where the curve y = g(x) meets the line y = x. There, input and output are the same number.</p>`,pts:[[x,'x₀',1]],on:['s']}];
+ for(let k=1;k<=1000;k++){const y=P.g(x),st=Math.abs(y-x)<=tol;web.push(y);
+  S.push({h:'Step '+k,k,x:y,g:1,web:[...web],say:`<p>Put ${nx(x)} into g. Out comes <b>${nx(y)}</b>.</p><p>On the picture: go up or down to the curve, then sideways to the line y = x.</p>`+(st?okay(1,`The number moved by only ${n(Math.abs(y-x))}, less than tol = ${tol}. Answer: x ≈ ${nx(y)}.`):`<p>The guess moved by ${n(Math.abs(y-x))}. That is still too much, so the output becomes the next input.</p>`),pts:[[x,'old x'],[y,'new x',1]],on:st?['m','stop']:['m','next']});
+  if(st)break;x=y}
+ return S}
+function newton(P,tol,see){
+ let x=see?P.see:P.x0;const S=[{h:'Start',k:0,x,say:`<p>First guess: x₀ = <b>${nx(x)}</b>. The height of the curve there is f(x₀) = ${n(P.f(x))}.</p><p>We want height 0, so we need to move.</p>`,pts:[[x,'x₀',1]],on:['s']}];
+ for(let k=1;k<=100;k++){const f=P.f(x),d=P.df(x),y=x-f/d,fy=P.f(y),c=Math.abs(fy)<=tol,st=c||Math.abs(y-x)<=tol;
+  S.push({h:'Step '+k,k,x:y,ln:[x,f,d],drp:[x,f],say:`<p>At x = ${nx(x)} the height is ${n(f)} and the slope is ${n(d)}.</p><p>Draw the tangent line and slide along it to zero: ${nx(x)} − ${par(f)} / ${par(d)} = <b>${nx(y)}</b>.</p>`+(st?okay(c,`The new height is ${n(fy)}, almost 0. Answer: x ≈ ${nx(y)}.`,`The guess almost stopped moving. Answer: x ≈ ${nx(y)}.`):`<p>The new height is ${n(fy)}. Not zero yet, so repeat from here.</p>`),pts:[[x,'old x'],[y,'new x',1]],on:st?['d','m','stop']:['d','m','next']});
+  if(st)break;x=y}
+ return S}
+function secant(P,tol){
+ let[p,q]=P.br,fp=P.f(p),fq=P.f(q);const S=[{h:'Start',say:`<p>We need two guesses: x₀ = ${nx(p)} with height ${n(fp)}, and x₁ = ${nx(q)} with height ${n(fq)}.</p><p>No derivative is needed.</p>`,pts:[[p,'x₀'],[q,'x₁']],on:['s']}];
+ for(let k=1;k<=100;k++){const r=q-fq*(q-p)/(fq-fp),fr=P.f(r),c=Math.abs(fr)<=tol,st=c||Math.abs(r-q)<=tol;
+  S.push({h:'Step '+k,k,x:r,ln:[q,fq,(fq-fp)/(q-p)],say:`<p>Draw a straight line through the last two points of the curve. It crosses zero at <b>${nx(r)}</b>. The real height there is ${n(fr)}.</p>`+(st?okay(c,`That is almost 0. Answer: x ≈ ${nx(r)}.`,`The guess almost stopped moving. Answer: x ≈ ${nx(r)}.`):`<p>Forget the oldest point (${nx(p)}). Keep the two newest and repeat.</p>`),pts:[[p,'older'],[q,'newer'],[r,'new x',1]],on:st?['m','stop']:['m','next']});
+  if(st)break;p=q;fp=fq;q=r;fq=fr}
+ return S}
+function muller(P,tol){
+ let[a0,a1,a2]=P.mu;const S=[{h:'Start',say:`<p>We need three guesses: ${nx(a0)}, ${nx(a1)} and ${nx(a2)}.</p><p>Two points give a straight line. Three points give a parabola, which can bend like the real curve.</p>`,pts:[[a0,'x₀'],[a1,'x₁'],[a2,'x₂']],on:['s']}];
+ for(let k=1;k<=100;k++){const h0=a1-a0,h1=a2-a1,f0=P.f(a0),f1=P.f(a1),f2=P.f(a2),d0=(f1-f0)/h0,d1=(f2-f1)/h1,a=(d1-d0)/(h1+h0),b=d1+h1*a,c=f2,D=b*b-4*a*c;
+  if(D<0){S.push({h:'Step '+k,say:'<p>The parabola does not touch zero, so the next guess is a complex number. The Python code handles it with cmath.</p>',pts:[[a2,'x₂']],on:['q']});break}
+  const d=Math.sqrt(D),den=Math.abs(b+d)>=Math.abs(b-d)?b+d:b-d,r=a2-2*c/den,fr=P.f(r),c1=Math.abs(fr)<=tol,st=c1||Math.abs(r-a2)<=tol,z=a2;
+  S.push({h:'Step '+k,k,x:r,q:x=>a*(x-z)**2+b*(x-z)+c,say:`<p>The parabola through the three points has a = ${n(a)}, b = ${n(b)}, c = ${n(c)}.</p><p>It crosses zero near the newest point at <b>${nx(r)}</b>. The real height there is ${n(fr)}.</p>`+(st?okay(c1,`That is almost 0. Answer: x ≈ ${nx(r)}.`,`The guess almost stopped moving. Answer: x ≈ ${nx(r)}.`):`<p>Forget the oldest point (${nx(a0)}) and repeat.</p>`),pts:[[a0,'x₀'],[a1,'x₁'],[a2,'x₂'],[r,'new x',1]],on:st?['q','m','stop']:['q','m','next']});
+  if(st)break;a0=a1;a1=a2;a2=r}
+ return S}
+
+/* ---------- Assignment 2: the maths ---------- */
+const A=[[4,-1,1],[-2,6,1],[1,1,5]],bv=[5,13,18],Bm=[[2,-1,0],[-1,2,-1],[0,-1,2]],I3=[0,1,2];
+const cp=M=>M.map(r=>[...r]),mm=(X,Y)=>X.map(r=>Y[0].map((_,j)=>r.reduce((s,v,k)=>s+v*Y[k][j],0))),tr=M=>M[0].map((_,j)=>M.map(r=>r[j])),mv=(M,x)=>M.map(r=>r.reduce((s,v,j)=>s+v*x[j],0)),E=()=>I3.map(i=>I3.map(j=>+(i===j)));
+const mat=(M,cl,cap='',aug)=>`<figure>${cap?`<figcaption>${cap}</figcaption>`:''}<table class="mat">${M.map((r,i)=>'<tr>'+r.map((v,j)=>`<td class="${cl&&cl(i,j)||''}${aug&&j===3?' aug':''}">${v===null?'·':m4(v)}</td>`).join('')+'</tr>').join('')}</table></figure>`;
+const ms=(...a)=>`<div class="ms">${a.join('')}</div>`,op=s=>`<span class="op">${s}</span>`;
+const row=(l,r)=>`<tr><td class="d" style="text-align:left">${l}</td>${r.map((v,j)=>`<td class="${j===3?'aug':''}">${m4(v)}</td>`).join('')}</tr>`;
+const arith=(i,k,f,o,p,w)=>`<figure><figcaption>The arithmetic for row ${i+1}</figcaption><table class="mat">${row('old row '+(i+1),o)}${row(`minus ${par(f)} × row ${k+1}`,p.map(v=>f*v))}${row('new row '+(i+1),w)}</table></figure>`;
+
+function cramer(){
+ const det=M=>M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+ const ex=M=>{const c=[M[1][1]*M[2][2]-M[1][2]*M[2][1],M[1][0]*M[2][2]-M[1][2]*M[2][0],M[1][0]*M[2][1]-M[1][1]*M[2][0]];return`${par(M[0][0])}·${par(c[0])} − ${par(M[0][1])}·${par(c[1])} + ${par(M[0][2])}·${par(c[2])}`};
+ const D=det(A),S=[{h:'Start',say:'<p>On the left is A, the table of coefficients. On the right is b, the answers of the three equations.</p><p>From a square table we can calculate one special number, the determinant.</p>',pic:ms(mat(A,0,'A'),mat(bv.map(v=>[v]),()=>'r','b')),on:['s']},
+ {h:'Determinant of A',say:`<p>D = ${ex(A)} = <b>${D}</b>.</p><p>D is not 0, so there is exactly one solution.</p>`,pic:ms(mat(A,0,'A')),on:['det','s']}],X=[];
+ for(const i of I3){const M=A.map((r,k)=>r.map((v,j)=>j===i?bv[k]:v)),d=det(M);X.push(d/D);
+  S.push({h:'Find x'+sub(i+1),say:`<p>Take A again, but put b in place of column ${i+1}.</p><p>D${sub(i+1)} = ${ex(M)} = <b>${d}</b>.</p><p>x${sub(i+1)} = D${sub(i+1)} / D = ${d} / ${D} = <b>${m4(d/D)}</b>.</p>`,pic:ms(mat(M,(r,j)=>j===i?'p':'',`A with column ${i+1} replaced by b`)),on:['rep','det']})}
+ S.push({h:'Done',say:`<p>x = (<b>${X.map(m4).join(', ')}</b>).</p><p>Check the first equation: 4·1 − 2 + 3 = 5. Correct.</p>`,pic:ms(mat(A,0,'A'),op('×'),mat(X.map(v=>[v]),()=>'p','x'),op('='),mat(bv.map(v=>[v]),0,'b')),on:['end']});return S}
+
+function gauss(){
+ const M=A.map((r,i)=>[...r,bv[i]]),S=[{h:'Start',say:'<p>Write the coefficients and the answers in one table. Each row is one equation.</p><p>Goal: make zeros below the diagonal, so the last row has only one unknown.</p>',pic:ms(mat(M,(i,j)=>j<i?'r':'','These cells must become 0',1)),on:['s']}];
+ for(let k=0;k<2;k++)for(let i=k+1;i<3;i++){const f=M[i][k]/M[k][k],o=[...M[i]];M[i]=o.map((v,j)=>j<k?v:v-f*M[k][j]);
+  S.push({h:`Remove x${sub(k+1)} from row ${i+1}`,say:`<p>The pivot is ${m4(M[k][k])}, the biggest number in its column, so no row swap is needed.</p><p>Row ${i+1} has ${m4(o[k])} under it. Multiplier: f = ${m4(o[k])} / ${m4(M[k][k])} = <b>${m4(f)}</b>.</p><p>Row ${i+1} minus f times row ${k+1} gives 0 in that place.</p>`,pic:ms(mat(cp(M),(r,j)=>r===k&&j===k?'p':r===i?'r':'','Table after this step',1),arith(i,k,f,o,M[k],M[i])),on:['piv','el']})}
+ const x=[0,0,0];
+ for(let i=2;i>=0;i--){let s=0;for(let j=i+1;j<3;j++)s+=M[i][j]*x[j];x[i]=(M[i][3]-s)/M[i][i];
+  S.push({h:'Go back up: x'+sub(i+1),say:i===2?`<p>The last row says: ${m4(M[2][2])}·x₃ = ${m4(M[2][3])}.</p><p>So x₃ = <b>${m4(x[2])}</b>.</p>`:`<p>Row ${i+1} has x${sub(i+1)} and numbers we already know. Their part is ${m4(s)}.</p><p>x${sub(i+1)} = (${m4(M[i][3])} − ${par(s)}) / ${m4(M[i][i])} = <b>${m4(x[i])}</b>.</p>${i===0?'<p>Done: x = (1, 2, 3).</p>':''}`,pic:ms(mat(cp(M),(r,j)=>r===i?(j===i?'p':'r'):'','Read from the bottom',1),mat(x.map((v,j)=>[j>=i?v:null]),r=>r===i?'p':'','x')),on:['back']})}
+ return S}
+function jordan(){
+ const M=A.map((r,i)=>[...r,bv[i]]),S=[{h:'Start',say:'<p>The same table as in Gauss.</p><p>Goal: turn the left part into 1s on the diagonal and 0s everywhere else. Then the right column is the answer.</p>',pic:ms(mat(M,0,'',1)),on:['s']}];
+ for(let k=0;k<3;k++){const p=M[k][k];M[k]=M[k].map(v=>v/p);
+  S.push({h:`Make a 1 in row ${k+1}`,say:`<p>Divide the whole row ${k+1} by its pivot ${m4(p)}.</p><p>Now the diagonal number is <b>1</b>.</p>`,pic:ms(mat(cp(M),(r,j)=>r===k?(j===k?'p':'r'):'','',1)),on:['piv','norm']});
+  const o=cp(M),fs=[];for(let i=0;i<3;i++)if(i!==k){const f=M[i][k];fs.push(`row ${i+1} − ${par(f)} × row ${k+1}`);M[i]=M[i].map((v,j)=>v-f*M[k][j])}
+  S.push({h:`Clear column ${k+1}`,say:`<p>Use this 1 to make zeros in <b>all other rows</b>, above and below:</p><p>${fs.join('<br>')}</p>${k===2?'<p><b>Done.</b> The left part is the identity matrix. The right column is x = (1, 2, 3).</p>':''}`,pic:ms(mat(o,(r,j)=>j===k&&r!==k?'r':'','Before',1),op('→'),mat(cp(M),(r,j)=>(k===2&&j===3)||(r===k&&j===k)?'p':j===k?'r':'','After',1)),on:k===2?['el','end']:['el']})}
+ return S}
+
+const dist=x=>Math.max(...x.map((v,i)=>Math.abs(v-i-1)));
+function iter(mode,om=1,eps=1e-6){
+ let x=[0,0,0];const H=[[0,0,0]],chip=(v,c)=>`<span class="chip ${c?'n':''}">${n(v)}</span>`;
+ const trk=x=>x.map((v,i)=>`<div class="trk">x${sub(i+1)}<div><i style="left:${(i+1)/4*100}%"></i><u style="left:${Math.max(0,Math.min(100,v/4*100))}%"></u></div><span>${m4(v)}</span></div>`).join('');
+ const S=[{h:'Start',x,say:`<p>From each equation, express one unknown: x₁ from the first, x₂ from the second, x₃ from the third.</p><p>Then guess. The simplest guess is <b>0, 0, 0</b>. It is wrong, but we will repair it.</p>`,pic:`<div class="eq">x₁ = (5 + x₂ − x₃) / 4<br>x₂ = (13 + 2x₁ − x₃) / 6<br>x₃ = (18 − x₁ − x₂) / 5</div>`+trk(x),on:['s']}];
+ for(let k=1;k<=500;k++){const o=[...x],y=[...x],L=[];
+  for(const i of I3){const src=mode==='jac'?o:y;let s=bv[i];const t=[];for(const j of I3)if(j!==i){s-=A[i][j]*src[j];const a=Math.abs(A[i][j]);t.push(` ${A[i][j]<0?'+':'−'} ${a===1?'':a+'·'}${chip(src[j],mode!=='jac'&&j<i)}`)}
+   const g=s/A[i][i];y[i]=mode==='sor'?(1-om)*o[i]+om*g:g;
+   L.push(`x${sub(i+1)} = (${bv[i]}${t.join('')}) / ${A[i][i]} = ${mode==='sor'?`${n(g)}<br><span class="ru">mix: ${n(1-om,2)}·${n(o[i])} + ${n(om,2)}·${n(g)} =</span> ${chip(y[i],1)}`:chip(y[i],1)}`)}
+  x=y;H.push(y);const ch=Math.max(...y.map((v,i)=>Math.abs(v-o[i]))),st=ch<eps;
+  const how={jac:'All three lines use only the <b>old</b> numbers (grey).',sei:'As soon as a new number is ready (yellow), the next line <b>uses it immediately</b>.',sor:`First calculate as in Seidel, then mix the old value and the new one with ω = ${n(om,2)}.`}[mode];
+  S.push({h:'Round '+k,k,x:y,say:`<p>${how}</p><p>New guess: (<b>${y.map(m4).join(', ')}</b>).</p>`+(st?`<p><b>Stop.</b> The numbers changed by less than ${eps}. Answer: (1, 2, 3).</p>`:Math.abs(ch)>1e6?'<p><b>It runs away.</b> This ω is too big.</p>':`<p>Biggest change in this round: ${n(ch)}. Not small enough yet.</p>`),pic:`<div class="eq">${L.join('<br>')}</div>`+trk(y),on:st?['m','stop']:['m']});
+  if(st||k>=60||ch>1e6)break}
+ S.H=H;return S}
+
+function schulz(){
+ let X=tr(A).map(r=>r.map(v=>v/72));const S=[],e=E();
+ for(let k=0;k<=100;k++){const P=mm(A,X),res=Math.max(...P.flatMap((r,i)=>r.map((v,j)=>Math.abs(e[i][j]-v)))),st=res<1e-10;
+  S.push({h:k?'Round '+k:'First guess',say:(k?`<p>New X = old X · (2E − A·old X).</p>`:`<p>Flip A over its diagonal and divide by 8 · 9 = 72. (8 is the biggest column sum of A, 9 is the biggest row sum.)</p>`)+`<p>Check: A·X should be the identity matrix. The biggest error now is <b>${n(res)}</b>.</p>`+(st?'<p><b>Stop.</b> The error is smaller than 10<sup>−10</sup>. X is the inverse matrix.</p>':k>4?'<p>Now the error falls very fast: the error matrix is squared every round.</p>':'<p>Yellow cells are already correct to 3 decimals.</p>'),pic:ms(mat(X,0,'X, our guess for the inverse'),mat(P,(i,j)=>Math.abs(P[i][j]-e[i][j])<5e-4?'p':'','A · X, must become 1s and 0s')),on:k?(st?['chk','m']:['m','chk']):['s','chk']});
+  if(st)break;X=mm(X,P.map((r,i)=>r.map((v,j)=>2*e[i][j]-v)))}
+ return S}
+function lu(){
+ const L=I3.map(i=>I3.map(j=>i===j?1:j>i?0:null)),U=I3.map(i=>I3.map(j=>j<i?0:null)),S=[{h:'Start',say:'<p>We want A = L · U. L has 1s on the diagonal and zeros above it. U has zeros below the diagonal.</p><p>Dots are numbers we do not know yet.</p>',pic:ms(mat(A,0,'A'),op('='),mat(cp(L),0,'L'),op('×'),mat(cp(U),0,'U')),on:['s']}];
+ for(const i of I3){for(let k=i;k<3;k++){let s=0;for(let j=0;j<i;j++)s+=L[i][j]*U[j][k];U[i][k]=A[i][k]-s}
+  S.push({h:`Row ${i+1} of U`,say:i?`<p>Take row ${i+1} of A and subtract what L and U already produce there.</p><p>Row ${i+1} of U: ${U[i].map(m4).join(', ')}.</p>`:'<p>The first row of U is just the first row of A.</p>',pic:ms(mat(cp(L),0,'L'),op('×'),mat(cp(U),(r,j)=>r===i&&j>=i?'p':'','U')),on:['u']});
+  if(i<2){for(let k=i+1;k<3;k++){let s=0;for(let j=0;j<i;j++)s+=L[k][j]*U[j][i];L[k][i]=(A[k][i]-s)/U[i][i]}
+  S.push({h:`Column ${i+1} of L`,say:`<p>Divide by the pivot ${m4(U[i][i])}. We get ${L.slice(i+1).map(r=>m4(r[i])).join(' and ')}.</p><p>These are exactly the multipliers from the Gauss method.</p>`,pic:ms(mat(cp(L),(r,j)=>j===i&&r>i?'p':'','L'),op('×'),mat(cp(U),0,'U')),on:['l']})}}
+ const X=I3.map(()=>[null,null,null]);
+ for(const c of I3){const y=[0,0,0],x=[0,0,0];for(const i of I3)y[i]=+(i===c)-L[i].slice(0,i).reduce((s,v,j)=>s+v*y[j],0);for(let i=2;i>=0;i--){let s=0;for(let j=i+1;j<3;j++)s+=U[i][j]*x[j];x[i]=(y[i]-s)/U[i][i]}
+  for(const i of I3)X[i][c]=x[i];const e=I3.map(i=>+(i===c));
+  S.push({h:`Column ${c+1} of the inverse`,say:`<p>Take column ${c+1} of the identity matrix: (${e.join(', ')}).</p><p>Go down through L: y = (${y.map(m4).join(', ')}).<br>Go up through U: x = (${x.map(m4).join(', ')}).</p><p>This x is column ${c+1} of the inverse matrix.${c===2?' <b>Done.</b>':''}</p>`,pic:ms(mat(y.map(v=>[v]),()=>'r','y'),mat(x.map(v=>[v]),()=>'p','x'),op('→'),mat(cp(X),(r,j)=>j===c?'p':'','A⁻¹')),on:['fw','bw','inv']})}
+ return S}
+const bars=(v,cap)=>{const w=190,h=140,M=4,y=u=>h/2-u/M*(h/2-6);return`<figure><figcaption>${cap}</figcaption><svg viewBox="0 0 ${w} ${h+2}" style="width:${w}px" role="img" aria-label="${v.map(m4).join(', ')}">${v.map((u,i)=>`<rect x="${14+i*58}" width="44" y="${Math.min(y(0),y(u))}" height="${Math.max(1,Math.abs(y(u)-y(0)))}" fill="var(--y)" stroke="var(--ink)" stroke-width="1.5"/>`).join('')}<path d="M4 ${h/2}H${w-4}" stroke="var(--ink)" stroke-width="1.5"/></svg><div class="ru" style="font-size:14px">${v.map(m4).join(', ')}</div></figure>`};
+function power(){
+ let x=[1,1,1],old=0;const S=[{h:'Start',say:'<p>Start with any arrow, for example (1, 1, 1). Three bars show its three numbers.</p><p>We will multiply it by the matrix again and again.</p>',pic:ms(mat(Bm,0,'Matrix'),bars(x,'Arrow x')),on:['s']}];
+ for(let k=1;k<=1000;k++){const y=mv(Bm,x),l=x.reduce((s,v,i)=>s+v*y[i],0)/x.reduce((s,v)=>s+v*v,0),m=y.reduce((a,v)=>Math.abs(v)>Math.abs(a)?v:a),st=Math.abs(l-old)<1e-10,z=y.map(v=>v/m);
+  S.push({h:'Round '+k,k,x:l,say:`<p>Multiply: matrix · x = (${y.map(m4).join(', ')}).</p><p>How much did the arrow stretch? λ ≈ <b>${trim(l,8)}</b>.</p>`+(st?'<p><b>Stop.</b> λ no longer changes. Look at the bars: the shape is the same before and after, only bigger. That is an eigenvector.</p>':`<p>Divide by the biggest number (${m4(m)}) so the arrow does not grow forever. Next x = (${z.map(m4).join(', ')}).</p>`),pic:ms(bars(x,'x before'),op('→'),bars(y,'matrix · x')),on:st?['m','lam','stop']:['m','lam','norm']});
+  if(st)break;old=l;x=z}
+ return S}
+function rot(){
+ let M=cp(Bm),V=E();const off=M=>M.reduce((s,r,i)=>s+r.reduce((t,v,j)=>t+(i===j?0:v*v),0),0),S=[{h:'Start',say:`<p>The matrix is symmetric: it is the same above and below the diagonal.</p><p>Goal: make all numbers outside the diagonal 0. Then the diagonal shows the eigenvalues.</p>`,pic:ms(mat(M,(i,j)=>i===j?'p':'','Yellow is the diagonal')),on:['s']}];
+ for(let k=1;k<=100;k++){let p=0,q=1;for(const i of I3)for(let j=i+1;j<3;j++)if(Math.abs(M[i][j])>Math.abs(M[p][q])){p=i;q=j}
+  if(Math.abs(M[p][q])<1e-10){S.push({h:'Done',say:`<p>Everything outside the diagonal is 0.</p><p>Eigenvalues: <b>${I3.map(i=>trim(M[i][i],6)).join(', ')}</b>.</p><p>Each column of V is the eigenvector for the number in the same column.</p>`,pic:ms(mat(M,(i,j)=>i===j?'p':'','Final matrix'),mat(V,0,'V, eigenvectors in columns')),on:['end']});break}
+  const v=M[p][q],o=M,t=.5*Math.atan2(2*v,M[q][q]-M[p][p]),c=Math.cos(t),s=Math.sin(t),J=E();J[p][p]=J[q][q]=c;J[p][q]=s;J[q][p]=-s;M=mm(tr(J),mm(M,J));V=mm(V,J);
+  S.push({h:'Rotation '+k,say:`<p>The biggest number outside the diagonal is <b>${n(v)}</b> (row ${p+1}, column ${q+1}).</p><p>Turn by the angle θ = ${trim(t*180/Math.PI,2)}°. This number becomes 0.</p><p>Sum of squares outside the diagonal: ${n(off(o))} → <b>${n(off(M))}</b>.</p>`,pic:ms(mat(o,(i,j)=>(i===p&&j===q)||(i===q&&j===p)?'r':i===j?'d':'','Before'),op('→'),mat(M,(i,j)=>i===j?'p':(i===p&&j===q)||(i===q&&j===p)?'r':'','After')),on:['big','ang','rot']})}
+ return S}
+</script>
+
+<script>
+/* ---------- Texts and code. code: [tag, Python exactly as in the file, note] ---------- */
+const PY=String.raw;
+const METHODS=[
+{id:'bisection',as:1,g:'Safe: the root is trapped',nm:'Bisection',ru:'метод половинного деления',
+idea:'Think of the game "guess my number". You say the middle, and the friend says "higher" or "lower". Each answer cuts the search in half. Here the [[sign|знак]] of f(x) plays the role of the friend.',
+fx:'c = (a + b) / 2',wh:['a and b are the ends of the [[interval|отрезок]] where the root is trapped.','c is the middle. We keep the half where the sign changes.','Error after k steps: at most (b − a) / 2ᵏ.'],
+good:['Always works if f is [[continuous|непрерывная]] and f(a), f(b) have different signs.','No derivative needed.'],bad:['Slow: about 3 steps for one more correct digit.','You must find a starting interval first.'],
+speak:'Bisection finds a root of f(x) = 0. I start with an interval where f has different signs at the ends, so the root is inside. I take the middle, check the sign there, and keep the half where the sign changes. Each step makes the interval two times smaller, so convergence is linear. It is slow, but it always works for a continuous function. In my code it is the line midpoint equals a plus b over 2, and then the if that moves a or b.',
+qa:[['Why must f(a) and f(b) have different signs?','A continuous curve cannot go from minus to plus without crossing zero. So a root between them is guaranteed.'],['Why exactly 20 steps for tol = 10⁻⁶ on [1, 2]?','The interval has length 1. After 20 halvings the half-length is 1/2²⁰ ≈ 0.00000095, which is less than 0.000001.'],['Can it miss a root?','Yes. If the curve only touches zero (like x² at 0), the sign does not change and bisection cannot start.']],
+code:[['s',PY`def bisection(f, a, b, tol=1e-6, max_iter=1000):
+    fa, fb = f(a), f(b)
+`,'Input: the function, the two ends, how exact we want to be (`tol`), and a limit of steps. We calculate the height at both ends.'],['c',PY`    if fa == 0:
+        return a, 0
+    if fb == 0:
+        return b, 0
+    if (fa > 0) == (fb > 0):
+        raise ValueError("f(a) and f(b) must have opposite signs")
+`,'Maybe an end is already the root. If both heights have the same sign, the root is not trapped, so we stop with an error.'],['m',PY`    for iteration in range(1, max_iter + 1):
+        midpoint = (a + b) / 2
+        fm = f(midpoint)
+`,'The main line of the method: take the middle and calculate the height there.'],['stop',PY`        if abs(fm) <= tol or (b - a) / 2 <= tol:
+            return midpoint, iteration
+`,'Stop if the height is almost 0, or if the interval is tiny. Return the answer and the number of steps.'],['half',PY`        if (fa > 0) != (fm > 0):
+            b, fb = midpoint, fm
+        else:
+            a, fa = midpoint, fm
+`,'Signs of the left end and the middle are different? The root is on the left, so move b. Otherwise move a.'],['e',PY`    raise RuntimeError("Bisection method did not converge")`,'If all steps are used and we are still not close, say so honestly.']],run:o=>bracket(PR[o.p],o.tol,'bis')},
+
+{id:'false-position',as:1,g:'Safe: the root is trapped',nm:'False position',ru:'метод ложного положения',
+idea:'Like bisection, but smarter. Instead of the middle, draw a straight line between the two ends of the curve and take the place where this line crosses zero. If one end is almost at zero, the guess will be closer to that end.',
+fx:'x = b − f(b)·(b − a) / (f(b) − f(a))',wh:['a, b are the ends of the trap; f(a), f(b) are the heights there.','x is where the straight line crosses zero.','Then we keep the part where the sign changes, as in bisection.'],
+good:['The root always stays trapped.','Usually faster than bisection.','No derivative.'],bad:['One end can get stuck, and then it becomes slow.','The interval does not shrink to 0, so checking b − a is almost useless.'],
+speak:'False position is a mix of bisection and secant. I have an interval with different signs at the ends. I connect the two points of the curve with a straight line and take its zero as the new x. Then I keep the part with the sign change, so the root is never lost. Convergence is usually linear, because one end can stay fixed.',
+qa:[['How is it different from the secant method?','The formula is the same. But false position always keeps two points with different signs. Secant just keeps the two newest points, so the root can escape.'],['Look at the steps: which end is stuck?','For x³ − x − 2 on [1, 2], b stays 2 forever. Only a moves. That is why it needs 13 steps.'],['Which stop condition works here?','abs(fx) <= tol. The condition with b − a almost never happens, because one end does not move.']],
+code:[['s',PY`def false_position(f, a, b, tol=1e-6, max_iter=1000):
+    fa, fb = f(a), f(b)
+`,'The same input as bisection. Calculate the height at both ends.'],['c',PY`    if fa == 0:
+        return a, 0
+    if fb == 0:
+        return b, 0
+    if (fa > 0) == (fb > 0):
+        raise ValueError("f(a) and f(b) must have opposite signs")
+`,'Is an end already the root? Do the signs differ? If not, we cannot start.'],['m',PY`    for iteration in range(1, max_iter + 1):
+        denominator = fb - fa
+        if abs(denominator) < 1e-15:
+            raise ZeroDivisionError("False-position denominator is too small")
+
+        x = b - fb * (b - a) / denominator
+        fx = f(x)
+`,'The main line: where the straight line crosses zero. Before it, a check that we do not divide by 0.'],['stop',PY`        if abs(fx) <= tol or abs(b - a) <= tol:
+            return x, iteration
+`,'Stop when the height is almost 0.'],['half',PY`        if (fa > 0) != (fx > 0):
+            b, fb = x, fx
+        else:
+            a, fa = x, fx
+`,'Exactly as in bisection: keep the part where the sign changes.'],['e',PY`    raise RuntimeError("False-position method did not converge")`,'The limit of steps is reached.']],run:o=>bracket(PR[o.p],o.tol,'fp')},
+
+{id:'fixed-point',as:1,g:'Repeat a formula',nm:'Fixed-point iteration',ru:'метод простой итерации',see:1,
+idea:'Take a calculator, type a number and press the cos button many times. The number stops changing. That is a [[fixed point|неподвижная точка]]: what goes in is what comes out. We rewrite f(x) = 0 as x = g(x) and press the "g button" until the number stops changing.',
+fx:'xₖ₊₁ = g(xₖ)',wh:['xₖ is the guess now, xₖ₊₁ is the next guess.','g is our equation rewritten as x = g(x). From x³ − x − 2 = 0 we get x³ = x + 2, so x = ∛(x + 2).','It works if |g′(x)| < 1 near the root: then every step brings the guess closer.'],
+good:['The simplest code of all.','No interval and no derivative in the code.'],bad:['With a bad g it runs away from the root.','Speed is only linear.'],
+speak:'In fixed-point iteration I rewrite f of x equals zero as x equals g of x. I take a first guess and put it into g, then put the result into g again, until it stops changing. It converges if the absolute value of g prime is less than 1 near the root. Convergence is linear. In my example g is the cube root of x plus 2, and g prime at the root is about 0.14, so it converges quickly.',
+qa:[['Why not use g(x) = x³ − 2?','It also comes from the same equation, but its slope at the root is 3x² ≈ 6.9, bigger than 1. The guesses would run away.'],['What does the picture show?','The root is where the curve y = g(x) meets the line y = x. The zigzag is the path of our guesses.'],['Is |g′| < 1 linked to speed?','Yes. The error is multiplied by about |g′| each step. With 0.14, each step makes the error about 7 times smaller.']],
+code:[['s',PY`def fixed_point(g, x0, tol=1e-6, max_iter=1000):
+    x = x0
+`,'Input: the function g (not f!) and the first guess.'],['m',PY`    for iteration in range(1, max_iter + 1):
+        x_next = g(x)
+`,'The whole method is this one line: put x into g.'],['stop',PY`        if abs(x_next - x) <= tol:
+            return x_next, iteration
+`,'If the number almost did not change, we found the fixed point.'],['next',PY`        x = x_next
+`,'The output becomes the next input.'],['e',PY`    raise RuntimeError("Fixed-point method did not converge")`,'It did not settle down within the limit.']],run:o=>fixedP(PR[o.p],o.tol,o.see)},
+
+{id:'newton',as:1,g:'Fast: follow a line or a parabola',nm:'Newton–Raphson',ru:'метод Ньютона, или метод касательных',see:1,
+idea:'You stand on a hill in fog and want to reach sea level. You feel how steep the ground is under your feet and slide straight along that slope down to zero. Then look again and repeat. The steepness is the [[derivative|производная]], and the straight slide is the [[tangent line|касательная]].',
+fx:'xₖ₊₁ = xₖ − f(xₖ) / f′(xₖ)',wh:['f(xₖ) is the height now.','f′(xₖ) is the slope now.','Height divided by slope tells how far to move sideways to reach zero.'],
+good:['Very fast: the number of correct digits roughly doubles each step.','Needs only one starting guess.'],bad:['You must know the derivative.','If the slope is near 0, or the start is bad, it can jump far away.'],
+speak:'Newton’s method uses the tangent line. At the current point I calculate the height f of x and the slope f prime of x. The tangent crosses zero at x minus f over f prime, and this is my next guess. Near a simple root the convergence is quadratic: the number of correct digits roughly doubles each step. The weak points are that I need the derivative, it must not be zero, and I need a good start.',
+qa:[['Where does the formula come from?','Slope = height / distance. So distance = height / slope. We move by f / f′ to the point where the tangent is zero.'],['Why is it faster than bisection?','Bisection looks only at the sign. Newton uses both the height and the slope, so it knows where to go and how far.'],['When does it fail?','When f′ is close to 0 (the tangent is flat and never reaches zero nearby), or when the start is far from the root.']],
+code:[['s',PY`def newton_raphson(f, df, x0, tol=1e-6, max_iter=100):
+    x = x0
+`,'Input: the function, its derivative `df`, and one starting guess.'],['f',PY`    for iteration in range(1, max_iter + 1):
+        fx = f(x)
+
+        if abs(fx) <= tol:
+            return x, iteration - 1
+`,'Calculate the height. If it is already almost 0, we are done, and this round does not count.'],['d',PY`        dfx = df(x)
+        if abs(dfx) < 1e-15:
+            raise ZeroDivisionError("Derivative is zero or too small")
+`,'Calculate the slope. If it is flat, we cannot divide by it.'],['m',PY`        x_next = x - fx / dfx
+`,'The main line: slide along the tangent to zero.'],['stop',PY`        if abs(f(x_next)) <= tol or abs(x_next - x) <= tol:
+            return x_next, iteration
+`,'Stop if the new height is almost 0 or the guess almost did not move.'],['next',PY`        x = x_next
+`,'Stand at the new point and repeat.'],['e',PY`    raise RuntimeError("Newton-Raphson method did not converge")`,'It did not converge within 100 steps.']],run:o=>newton(PR[o.p],o.tol,o.see)},
+
+{id:'secant',as:1,g:'Fast: follow a line or a parabola',nm:'Secant',ru:'метод секущих',
+idea:'Newton’s method for people who do not know the derivative. Instead of the slope at one point, take the last two points and draw a straight line through them. This line is called a [[secant|секущая]].',
+fx:'x₂ = x₁ − f(x₁)·(x₁ − x₀) / (f(x₁) − f(x₀))',wh:['x₀ and x₁ are the two last guesses.','(f(x₁) − f(x₀)) / (x₁ − x₀) is the slope of the line through them. It replaces f′ in Newton’s formula.','x₂ is where this line crosses zero.'],
+good:['Almost as fast as Newton (order ≈ 1.618).','No derivative.'],bad:['Needs two starting guesses.','The root is not trapped, so it can run away.','If the two heights are equal, we would divide by 0.'],
+speak:'The secant method is like Newton’s method without the derivative. I replace the derivative by the slope between the last two points. I draw a line through these two points, and its zero is my next guess. Then I drop the oldest point. The order of convergence is about 1.618, so it is faster than bisection but a bit slower than Newton.',
+qa:[['What is the link with Newton?','Take Newton’s formula and replace f′ with (f₁ − f₀)/(x₁ − x₀). You get the secant formula.'],['Do the two starting points need different signs?','No. That is only for bisection and false position.'],['What does order 1.618 mean?','The new error is about C · (old error)^1.618. The bigger this power, the faster the method.']],
+code:[['s',PY`def secant(f, x0, x1, tol=1e-6, max_iter=100):
+    f0, f1 = f(x0), f(x1)
+
+    if abs(f0) <= tol:
+        return x0, 0
+    if abs(f1) <= tol:
+        return x1, 0
+`,'Input: two starting guesses. If one of them is already a root, return it at once.'],['z',PY`    for iteration in range(1, max_iter + 1):
+        denominator = f1 - f0
+        if abs(denominator) < 1e-15:
+            raise ZeroDivisionError("Secant denominator is zero or too small")
+`,'If both heights are the same, the line is horizontal and never crosses zero. Protect the code from dividing by 0.'],['m',PY`        x2 = x1 - f1 * (x1 - x0) / denominator
+        f2 = f(x2)
+`,'The main line: where the secant crosses zero.'],['stop',PY`        if abs(f2) <= tol or abs(x2 - x1) <= tol:
+            return x2, iteration
+`,'Stop if we are close enough.'],['next',PY`        x0, x1 = x1, x2
+        f0, f1 = f1, f2
+`,'Forget the oldest point. The two newest points stay.'],['e',PY`    raise RuntimeError("Secant method did not converge")`,'It did not converge.']],run:o=>secant(PR[o.p],o.tol)},
+
+{id:'muller',as:1,g:'Fast: follow a line or a parabola',nm:'Muller',ru:'метод Мюллера, или метод парабол',
+idea:'Secant uses two points and a straight line. Muller uses three points and a [[parabola|парабола]]. A parabola can bend, so it follows the real curve better. We already know how to find where a parabola is zero: the school formula with the [[discriminant|дискриминант]].',
+fx:'x₃ = x₂ − 2c / (b ± √(b² − 4ac))',wh:['a, b, c describe the parabola through the three points, measured from x₂.','c = f(x₂) is the height at the newest point.','Of + and − we take the one that makes the bottom bigger. That gives the zero closest to x₂.'],
+good:['Very fast (order ≈ 1.84), no derivative.','Can find [[complex roots|комплексные корни]].'],bad:['Needs three starting points.','Longer formula, more arithmetic each step.'],
+speak:'Muller’s method takes three points and draws a parabola through them. Then I solve the quadratic equation and take the root of the parabola that is closest to my newest point. After that I drop the oldest point and repeat. The order is about 1.84. A useful feature is that the discriminant can be negative, and then the method finds complex roots. That is why my code uses cmath.',
+qa:[['Why is the formula not the usual (−b ± √D) / 2a?','It is the same formula turned upside down. This form is safer: we do not subtract two almost equal numbers, and it works even if a is close to 0.'],['Why do we choose the bigger denominator?','A bigger bottom gives a smaller step, so we get the zero closest to x₂.'],['Why is cmath in the code?','The usual math.sqrt fails for negative numbers. cmath.sqrt gives a complex number.']],
+code:[['s',PY`def muller(f, x0, x1, x2, tol=1e-6, max_iter=100):
+    for iteration in range(1, max_iter + 1):
+        h0 = x1 - x0
+        h1 = x2 - x1
+
+        if abs(h0) < 1e-15 or abs(h1) < 1e-15:
+            raise ZeroDivisionError("Muller points must be distinct")
+`,'Input: three guesses. `h0` and `h1` are the distances between them. The points must be different.'],['q',PY`        f0, f1, f2 = f(x0), f(x1), f(x2)
+        delta0 = (f1 - f0) / h0
+        delta1 = (f2 - f1) / h1
+        a = (delta1 - delta0) / (h1 + h0)
+        b = delta1 + h1 * a
+        c = f2
+`,'Build the parabola. The deltas are the slopes between neighbour points; `a`, `b`, `c` are the coefficients of the parabola.'],['disc',PY`        discriminant = b * b - 4 * a * c
+        if isinstance(discriminant, complex):
+            d = cmath.sqrt(discriminant)
+        elif discriminant >= 0:
+            d = math.sqrt(discriminant)
+        else:
+            d = cmath.sqrt(discriminant)
+`,'The school discriminant. If it is negative or complex, use the complex square root.'],['m',PY`        denominator = b + d if abs(b + d) >= abs(b - d) else b - d
+        if abs(denominator) < 1e-15:
+            raise ZeroDivisionError("Muller denominator is zero or too small")
+
+        x3 = x2 - 2 * c / denominator
+`,'Choose + or − so that the bottom is bigger, then find the zero of the parabola.'],['stop',PY`        if abs(f(x3)) <= tol or abs(x3 - x2) <= tol:
+            return x3, iteration
+`,'Stop if we are close enough.'],['next',PY`        x0, x1, x2 = x1, x2, x3
+`,'Shift the points: the oldest one leaves.'],['e',PY`    raise RuntimeError("Muller method did not converge")`,'It did not converge.']],run:o=>muller(PR[o.p],o.tol)},
+
+{id:'cramer',as:2,g:'Direct: exact answer, fixed number of steps',nm:'Cramer',ru:'метод Крамера',
+idea:'Every square table of numbers has one special number, the [[determinant|определитель]]. To find x₁, replace the first column with the answers, calculate the new determinant and divide it by the old one. The same for x₂ and x₃.',
+fx:'xᵢ = Dᵢ / D',wh:['D is the determinant of A.','Dᵢ is the determinant of A after column i is replaced by b.','If D = 0, there is no single solution.'],
+good:['Easy to remember and explain.','Fine for 2 or 3 unknowns.'],bad:['Terribly slow for big systems: with this determinant code the work grows like n! (factorial).'],
+speak:'Cramer’s rule solves a linear system with determinants. First I calculate D, the determinant of A. If it is zero, there is no unique solution. Then for each unknown I replace its column with the vector b, calculate the new determinant and divide by D. It is good for small systems only, because calculating determinants is very expensive.',
+qa:[['What does D = 0 mean?','The equations are not independent. There are either no solutions or infinitely many.'],['How does det() work?','It takes the first row. Each number is multiplied by the determinant of the smaller table without its row and column, with signs +, −, +. The function calls itself: this is [[recursion|рекурсия]].'],['Why does the code check abs(D) < 1e-12 and not D == 0?','Computers round numbers, so a true zero can look like 0.0000000000000001.']],
+code:[['det',PY`def det(M):
+    n = len(M)
+    if n == 1:
+        return M[0][0]
+    if n == 2:
+        return M[0][0] * M[1][1] - M[0][1] * M[1][0]
+    return sum((-1) ** j * M[0][j] * det([row[:j] + row[j + 1:] for row in M[1:]])
+               for j in range(n))
+`,'The determinant. For 2×2 use the cross formula. For bigger tables go along the first row and call `det` for smaller tables. `(-1) ** j` gives the signs +, −, +.'],['s',PY`def cramer(A, b):
+    n = len(A)
+    D = det(A)
+    if abs(D) < 1e-12:
+        raise ValueError("det(A) = 0: решение не единственно")
+`,'Calculate D once. If it is 0, stop.'],['rep',PY`    x = []
+    for i in range(n):
+        Ai = [row[:] for row in A]
+        for r in range(n):
+            Ai[r][i] = b[r]
+        x.append(det(Ai) / D)
+`,'For each unknown: copy A, put b into column i, and save Dᵢ / D.'],['end',PY`    return x`,'The list of answers.']],run:cramer},
+
+{id:'gauss',as:2,g:'Direct: exact answer, fixed number of steps',nm:'Gauss',ru:'метод Гаусса',
+idea:'You do this at school: subtract one equation from another so that one unknown disappears. Do it until the last equation has only one unknown. Solve it, then go back up. Two parts: [[forward elimination|прямой ход]] and [[back substitution|обратный ход]].',
+fx:'Rᵢ ← Rᵢ − f · Rₖ,  f = aᵢₖ / aₖₖ',wh:['Rₖ is the row with the [[pivot|ведущий элемент]] aₖₖ. Rᵢ is a row below it.','f is chosen so that the number under the pivot becomes exactly 0.','Back: xᵢ = (bᵢ − known part) / aᵢᵢ, from the last row up.'],
+good:['The main practical method. About (2/3)n³ operations.','Works for any system with one solution.'],bad:['Rounding errors can grow without pivoting.','You must repeat everything for a new A.'],
+speak:'Gaussian elimination has two parts. In the forward part I make zeros below the diagonal: I take the pivot, calculate the multiplier f and subtract f times the pivot row from the rows below. In the backward part I start from the last equation, which has one unknown, and go up. My code also uses partial pivoting: it puts the biggest number of the column into the pivot place, so we do not divide by a small number.',
+qa:[['What is partial pivoting (выбор главного элемента) for?','Dividing by a very small number makes rounding errors huge. So we swap rows to get the biggest number as the pivot.'],['Can we subtract rows? Does the answer change?','We can. Both sides of the equation change by equal amounts, so the solution stays the same.'],['Why does the loop for back substitution go backwards?','range(n − 1, −1, −1) means from the last row to the first. x₃ is needed to find x₂, and both are needed for x₁.']],
+code:[['s',PY`def gauss(A, b):
+    n = len(A)
+    M = [A[i][:] + [b[i]] for i in range(n)]
+`,'Glue b to A as an extra column. This is the [[augmented matrix|расширенная матрица]]. `[:]` makes a copy, so A is not changed.'],['piv',PY`    for k in range(n):
+        p = max(range(k, n), key=lambda r: abs(M[r][k]))
+        M[k], M[p] = M[p], M[k]
+        if abs(M[k][k]) < 1e-12:
+            raise ValueError("нулевой ведущий элемент")
+`,'Find the row with the biggest number in column k and swap it to the top. If even the biggest is 0, there is no single solution.'],['el',PY`        for i in range(k + 1, n):
+            f = M[i][k] / M[k][k]
+            for j in range(k, n + 1):
+                M[i][j] -= f * M[k][j]
+`,'For every row below: calculate the multiplier f and subtract. This makes the zeros.'],['back',PY`    x = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        s = sum(M[i][j] * x[j] for j in range(i + 1, n))
+        x[i] = (M[i][n] - s) / M[i][i]
+    return x`,'Go from the last row up. `s` is the part we already know. Move it to the right side and divide.']],run:gauss},
+
+{id:'gauss-jordan',as:2,g:'Direct: exact answer, fixed number of steps',nm:'Gauss–Jordan',ru:'метод Гаусса–Жордана',
+idea:'Gauss makes zeros only below the diagonal. Gauss–Jordan does not stop there: it makes zeros above too, and 1s on the diagonal. The table then says directly: x₁ = 1, x₂ = 2, x₃ = 3. No way back is needed.',
+fx:'[ A | b ] → [ E | x ]',wh:['E is the [[identity matrix|единичная матрица]]: 1s on the diagonal, 0s elsewhere.','First divide the pivot row by the pivot.','Then subtract it from all other rows, not only those below.'],
+good:['The answer is visible right away.','The same idea gives the inverse matrix if you put E in place of b.'],bad:['About 1.5 times more work than Gauss for one system.'],
+speak:'Gauss–Jordan is Gauss taken to the end. For each column I divide the pivot row by the pivot, so the pivot becomes 1. Then I make zeros in this column in all other rows, above and below. At the end the left part is the identity matrix and the right column is the solution. There is no back substitution, but it needs about 1.5 times more operations than Gauss.',
+qa:[['What is the main difference from Gauss in the code?','The loop goes over all rows with if i != k, not only over rows from k + 1. And there is no back substitution part.'],['How do you get the inverse matrix with it?','Write E next to A instead of b. When A becomes E, the right part becomes A⁻¹.'],['Why is it slower?','It also clears numbers above the diagonal, about n³ operations instead of (2/3)n³.']],
+code:[['s',PY`def gauss_jordan(A, b):
+    n = len(A)
+    M = [A[i][:] + [b[i]] for i in range(n)]
+`,'The same augmented matrix as in Gauss.'],['piv',PY`    for k in range(n):
+        p = max(range(k, n), key=lambda r: abs(M[r][k]))
+        M[k], M[p] = M[p], M[k]
+`,'Choose the biggest number in the column as the pivot and swap rows.'],['norm',PY`        piv = M[k][k]
+        M[k] = [v / piv for v in M[k]]
+`,'Divide the whole row by the pivot. Now there is a 1 on the diagonal.'],['el',PY`        for i in range(n):
+            if i != k:
+                f = M[i][k]
+                M[i] = [M[i][j] - f * M[k][j] for j in range(n + 1)]
+`,'For every other row, above and below: subtract, so that column k gets a 0. We do not divide here, because the pivot is already 1.'],['end',PY`    return [M[i][n] for i in range(n)]`,'The last column is the answer.']],run:jordan},
+
+{id:'jacobi',as:2,g:'Iterative: guess and improve',nm:'Jacobi',ru:'метод Якоби',it:'jac',
+idea:'Three friends each know one equation. Everybody guesses, then each friend corrects his own number using what the others said <b>last round</b>. They all correct at the same moment. Round after round the numbers get closer to the truth.',
+fx:'xᵢ(new) = (bᵢ − Σ aᵢⱼ · xⱼ(old)) / aᵢᵢ,  j ≠ i',wh:['Equation i gives us xᵢ. All other unknowns move to the right side.','Σ means "add up over all other unknowns".','aᵢᵢ is the number on the diagonal. It must not be 0.'],
+good:['Very simple.','All xᵢ can be calculated at the same time, on many processors.'],bad:['The slowest of the three iterative methods here.','It does not converge for every matrix.'],
+speak:'Jacobi’s method is iterative. From equation i I express x i. I start with zeros and calculate all new values using only the old values from the previous round. I stop when the values almost do not change. It surely converges if the matrix is diagonally dominant: in each row the diagonal number is bigger in absolute value than the sum of the others.',
+qa:[['When does it surely converge?','When the matrix has [[diagonal dominance|диагональное преобладание]]. Here: 4 > 1 + 1, 6 > 2 + 1, 5 > 1 + 1.'],['Without diagonal dominance, does it always fail?','No. Dominance is a sufficient condition, not a necessary one. The exact condition is that the biggest eigenvalue of the iteration matrix is below 1 in absolute value.'],['Why does the code need a separate x_new?','Because all new values must use the old x. If we wrote into x directly, we would get Seidel.']],
+code:[['s',PY`def jacobi(A, b, x0=None, eps=1e-6, maxit=500, verbose=False):
+    n = len(A)
+    x = list(x0) if x0 else [0.0] * n
+`,'If there is no starting guess, start with zeros.'],['m',PY`    for it in range(1, maxit + 1):
+        x_new = [(b[i] - sum(A[i][j] * x[j] for j in range(n) if j != i)) / A[i][i]
+                 for i in range(n)]
+`,'The main line. A <b>new</b> list `x_new` is built only from the old list `x`.'],['v',PY`        if verbose:
+            print(f"  итерация {it}: {[round(v, 5) for v in x_new]}")
+`,'Only for printing the rounds. It does not change the maths.'],['stop',PY`        if max_abs_diff(x_new, x) < eps:
+            return x_new, it
+        x = x_new
+    return x, maxit`,'If the biggest change is tiny, return the answer. Otherwise the new list becomes the old one.']],run:()=>iter('jac')},
+
+{id:'seidel',as:2,g:'Iterative: guess and improve',nm:'Gauss–Seidel',ru:'метод Зейделя',it:'sei',
+idea:'The same three friends, but now they speak one after another. When the first friend corrects his number, the second one <b>immediately uses the fresh number</b>, not the old one. Fresh information helps, so it is usually faster.',
+fx:'xᵢ(new) = (bᵢ − Σ aᵢⱼ·xⱼ(new) − Σ aᵢⱼ·xⱼ(old)) / aᵢᵢ',wh:['The first sum is over j < i: these are already new.','The second sum is over j > i: these are still old.','Everything else is the same as in Jacobi.'],
+good:['Usually faster than Jacobi: 11 rounds instead of 16 here.','Needs only one list in memory.'],bad:['The order matters, so it is harder to calculate in parallel.','Also does not converge for every matrix.'],
+speak:'Gauss–Seidel is almost the same as Jacobi. The only difference is that each new value is used immediately in the next equations of the same round. So it usually converges faster: in my example 11 iterations instead of 16. In code, I do not create a new list, I write directly into x. In my program Seidel is the relaxation function with omega equal to 1.',
+qa:[['Where is the difference in code?','Jacobi writes into x_new. Seidel writes into x[i] directly, so the next i already sees the new value.'],['Why is gauss_seidel only one line?','Because relaxation with ω = 1 gives (1 − 1)·old + 1·new = new. That is exactly Seidel.'],['Is it always faster than Jacobi?','Usually, but not for every matrix.']],
+code:[['s',PY`def gauss_seidel(A, b, **kwargs):
+    return sor(A, b, omega=1.0, **kwargs)
+`,'Seidel is the special case ω = 1 of the relaxation function `sor`. `**kwargs` just passes the other settings on.'],['s',PY`def sor(A, b, x0=None, omega=1.0, eps=1e-6, maxit=500, verbose=False):
+    n = len(A)
+    x = list(x0) if x0 else [0.0] * n
+`,'Start with zeros.'],['m',PY`    for it in range(1, maxit + 1):
+        x_old = x[:]
+        for i in range(n):
+            s = sum(A[i][j] * x[j] for j in range(n) if j != i)
+            x_gs = (b[i] - s) / A[i][i]
+            x[i] = (1 - omega) * x[i] + omega * x_gs
+`,'`x_old` is saved only to measure the change later. We write into `x[i]` at once, so the next i uses the fresh number. With omega = 1 the last line is simply `x[i] = x_gs`.'],['v',PY`        if verbose:
+            print(f"  итерация {it}: {[round(v, 5) for v in x]}")
+`,'Only for printing.'],['stop',PY`        if max_abs_diff(x, x_old) < eps:
+            return x, it
+    return x, maxit`,'Stop when the biggest change is tiny.']],run:()=>iter('sei')},
+
+{id:'relaxation',as:2,g:'Iterative: guess and improve',nm:'Relaxation (SOR)',ru:'метод релаксации',it:'sor',
+idea:'Seidel tells you in which direction to move. Relaxation asks: what if we go a little <b>further</b> than Seidel says? The number ω (omega) is like a gas pedal. ω = 1 is normal speed, 1.1 is 10% further. Too much gas and you fly off the road.',
+fx:'xᵢ = (1 − ω)·xᵢ(old) + ω·xᵢ(Seidel)',wh:['ω is the [[relaxation parameter|параметр релаксации]].','ω = 1: exactly Seidel. 1 < ω < 2: go further. 0 < ω < 1: be careful, smaller steps.','For ω ≤ 0 or ω ≥ 2 it cannot converge for every start.'],
+good:['With a good ω it is faster than Seidel: 9 rounds here with ω = 1.1.'],bad:['The best ω is different for each matrix.','A bad ω makes it slower or breaks it.'],
+speak:'Relaxation is an improved Seidel. First I calculate the Seidel value, then I mix it with the old value using the parameter omega. If omega is 1, it is exactly Seidel. If omega is between 1 and 2, we take a longer step, and it can be faster. In my example omega is 1.1, and it needs 9 iterations instead of 11. The best omega depends on the matrix.',
+qa:[['What happens with ω = 1.1 in the formula?','New = −0.1 · old + 1.1 · Seidel. We go 10% further than Seidel in the same direction.'],['Why must ω be between 0 and 2?','Outside this range the errors do not die out, so the method cannot converge for every starting guess.'],['Try the ω slider. What do you see?','Close to 1.1 it is fast. At 1.9 it does not finish even in 60 rounds.']],
+code:[['s',PY`def sor(A, b, x0=None, omega=1.0, eps=1e-6, maxit=500, verbose=False):
+    n = len(A)
+    x = list(x0) if x0 else [0.0] * n
+`,'SOR means successive over-relaxation. `omega` is the gas pedal. Start with zeros.'],['m',PY`    for it in range(1, maxit + 1):
+        x_old = x[:]
+        for i in range(n):
+            s = sum(A[i][j] * x[j] for j in range(n) if j != i)
+            x_gs = (b[i] - s) / A[i][i]
+            x[i] = (1 - omega) * x[i] + omega * x_gs
+`,'`x_gs` is the Seidel value. The last line is the main one: it mixes the old value and the Seidel value.'],['v',PY`        if verbose:
+            print(f"  итерация {it}: {[round(v, 5) for v in x]}")
+`,'Only for printing.'],['stop',PY`        if max_abs_diff(x, x_old) < eps:
+            return x, it
+    return x, maxit`,'Stop when the biggest change is tiny.']],run:o=>iter('sor',o.om)},
+
+{id:'iterative-inverse',as:2,g:'Inverse matrix',nm:'Iterative inverse',ru:'итерационное обращение, метод Шульца',
+idea:'For numbers, the inverse of 4 is 0.25, because 4 · 0.25 = 1. For matrices, the [[inverse matrix|обратная матрица]] X gives A · X = E. We make a rough guess X, look how far A · X is from E, and repair X. Then repeat.',
+fx:'Xₖ₊₁ = Xₖ · (2E − A·Xₖ)',wh:['Xₖ is our guess for the inverse.','If A·X is already E, then 2E − E = E and X does not change. That is what we want.','Start: X₀ = Aᵀ / (‖A‖₁ · ‖A‖∞). Aᵀ is A flipped over its diagonal ([[transpose|транспонирование]]); the bottom is the biggest column sum times the biggest row sum.'],
+good:['Only multiplication, no division by pivots.','Very fast near the end: quadratic convergence.'],bad:['Slow at the beginning if the first guess is rough.','A bad first guess can make it fail.'],
+speak:'This is the Schulz, or Newton–Schulz, iteration. I want a matrix X such that A times X is the identity matrix. I start with a safe guess: the transposed A divided by the product of two norms. Then I repeat: new X equals X times 2E minus A X. The error matrix E minus A X is squared at every step, so the convergence is quadratic.',
+qa:[['Why is the error squared?','Put the new X into E − A·X. You get exactly (E − A·Xₖ)². So a small error becomes much smaller.'],['When does it converge?','When the first guess is good enough: all eigenvalues of E − A·X₀ are below 1 in absolute value. This X₀ guarantees it for any A that has an inverse.'],['How does it look for usual numbers?','x = x·(2 − a·x). It finds 1/a without dividing. For a = 4, x = 0.2: 0.2·(2 − 0.8) = 0.24, then 0.2496, and so on to 0.25.']],
+code:[['s',PY`def inverse_schulz(A, eps=1e-10, maxit=100, verbose=False):
+    n = len(A)
+    norm1 = max(sum(abs(A[i][j]) for i in range(n)) for j in range(n))
+    norminf = max(sum(abs(A[i][j]) for j in range(n)) for i in range(n))
+    X = [[A[j][i] / (norm1 * norminf) for j in range(n)] for i in range(n)]
+    E = identity(n)
+`,'`norm1` is the biggest column sum (8), `norminf` is the biggest row sum (9). The first guess is A flipped (`A[j][i]`) and divided by 72.'],['chk',PY`    for it in range(1, maxit + 1):
+        AX = matmul(A, X)
+        residual = max(abs(E[i][j] - AX[i][j]) for i in range(n) for j in range(n))
+        if verbose:
+            print(f"  итерация {it}: ||E - A X|| = {residual:.3e}")
+        if residual < eps:
+            return X, it
+`,'Multiply A·X and find the biggest difference from E. This is the [[residual|невязка]]. If it is tiny, X is the inverse. The code also counts the check of the first guess, so it prints 9 iterations: the first guess and 8 repairs.'],['m',PY`        T = [[2 * E[i][j] - AX[i][j] for j in range(n)] for i in range(n)]
+        X = matmul(X, T)
+    return X, maxit`,'The main lines: T = 2E − A·X, then X = X·T.']],run:schulz},
+
+{id:'lu',as:2,g:'Inverse matrix',nm:'LU factorization',ru:'LU-разложение',
+idea:'Split a hard matrix into two easy ones, like 15 = 3 · 5. L is a lower triangle, U is an upper triangle. A system with a triangle is easy: solve it line by line. To get the inverse, solve three easy systems, one for each column.',
+fx:'A = L·U,  then  L·y = e,  U·x = y',wh:['L is the [[lower triangular matrix|нижняя треугольная матрица]] with 1s on the diagonal.','U is the [[upper triangular matrix|верхняя треугольная матрица]].','e is one column of the identity matrix. x is the same column of A⁻¹.'],
+good:['Split once, then use it for many right sides.','Exact, in a fixed number of steps.'],bad:['This code does not swap rows, so it fails if a pivot is 0.'],
+speak:'In LU factorization I write A as L times U, where L is lower triangular with ones on the diagonal and U is upper triangular. This is the Doolittle version. Then for each column of the identity matrix I solve two easy systems: first L y equals e, going down, then U x equals y, going up. Each x is a column of the inverse matrix. The advantage is that I factorize only once.',
+qa:[['How is LU related to Gauss?','It is the same elimination. U is the final triangle, and L stores the multipliers f.'],['Why solve with columns of E?','A · A⁻¹ = E. So A times column j of the inverse gives column j of E.'],['What if a pivot is 0?','This code raises an error. The usual fix is to swap rows; it is called PLU or LU with pivoting.']],
+code:[['s',PY`def lu_decompose(A):
+    n = len(A)
+    L = identity(n)
+    U = [[0.0] * n for _ in range(n)]
+`,'L starts as the identity matrix, U starts empty.'],['u',PY`    for i in range(n):
+        for k in range(i, n):
+            U[i][k] = A[i][k] - sum(L[i][j] * U[j][k] for j in range(i))
+        if abs(U[i][i]) < 1e-12:
+            raise ValueError("нулевой ведущий элемент: нужна перестановка строк")
+`,'Fill row i of U: the number from A minus what the earlier rows already give. Check that the pivot is not 0.'],['l',PY`        for k in range(i + 1, n):
+            L[k][i] = (A[k][i] - sum(L[k][j] * U[j][i] for j in range(i))) / U[i][i]
+    return L, U
+`,'Fill column i of L in the same way, but divide by the pivot.'],['fw',PY`def lu_solve(L, U, b):
+    n = len(b)
+    y = [0.0] * n
+    for i in range(n):
+        y[i] = b[i] - sum(L[i][j] * y[j] for j in range(i))
+`,'Solve L·y = b from top to bottom. No division, because L has 1s on the diagonal.'],['bw',PY`    x = [0.0] * n
+    for i in range(n - 1, -1, -1):
+        x[i] = (y[i] - sum(U[i][j] * x[j] for j in range(i + 1, n))) / U[i][i]
+    return x
+`,'Solve U·x = y from bottom to top. The same as back substitution in Gauss.'],['inv',PY`def inverse_lu(A):
+    n = len(A)
+    L, U = lu_decompose(A)
+    cols = [lu_solve(L, U, [1.0 if i == j else 0.0 for i in range(n)]) for j in range(n)]
+    return transpose(cols)`,'Split A once. Solve for each column of E. The results are stored as rows, so `transpose` turns them into columns.']],run:lu},
+
+{id:'power',as:2,g:'Eigenvalues and eigenvectors',nm:'Power method',ru:'степенной метод',
+idea:'A matrix usually turns and stretches arrows. But some special arrows are only stretched, not turned. Such an arrow is an [[eigenvector|собственный вектор]], and the stretch number is its [[eigenvalue|собственное значение]] λ. Multiply any arrow by the matrix many times, and the strongest stretch wins.',
+fx:'y = A·x,  λ ≈ (x·y) / (x·x),  x ← y / max|y|',wh:['y is the arrow after one multiplication.','λ is the current estimate, called the [[Rayleigh quotient|отношение Рэлея]].','We divide by the biggest number so the values do not become huge.'],
+good:['Very simple, only multiplication.','Good for huge matrices.'],bad:['Finds only one eigenvalue: the biggest in absolute value.','Slow if the two biggest are almost equal.'],
+speak:'The power method finds the eigenvalue with the biggest absolute value. I start with any vector, multiply it by the matrix, normalize it, and repeat. The part of the vector along the strongest eigenvector grows fastest, so after many steps only this direction is left. I estimate lambda with the Rayleigh quotient. The speed depends on the ratio of the second biggest eigenvalue to the biggest.',
+qa:[['What does A·v = λ·v mean in simple words?','The matrix does not turn the arrow v. It only makes it λ times longer.'],['Why does the biggest eigenvalue win?','After k steps each part is multiplied by its λᵏ. For example 3.41¹⁰ is about 214 000, but 0.59¹⁰ is only about 0.005.'],['When can it fail?','If the start has no part along the main eigenvector, or if two eigenvalues have the same biggest absolute value, such as 3 and −3.']],
+code:[['s',PY`def power_method(A, x0=None, eps=1e-10, maxit=1000, verbose=False):
+    n = len(A)
+    x = list(x0) if x0 else [1.0] * n
+    lam_old = 0.0
+    lam = 0.0
+`,'Start with the arrow (1, 1, 1). `lam_old` remembers the previous estimate.'],['m',PY`    for it in range(1, maxit + 1):
+        y = mat_vec(A, x)
+`,'Multiply the matrix by the arrow.'],['lam',PY`        lam = sum(xi * yi for xi, yi in zip(x, y)) / sum(xi * xi for xi in x)
+`,'The Rayleigh quotient: how many times longer the arrow became.'],['norm',PY`        m = max(y, key=abs)
+        x = [v / m for v in y]
+`,'Divide by the biggest number, so that the biggest part becomes 1.'],['v',PY`        if verbose:
+            print(f"  итерация {it}: λ = {lam:.6f}")
+`,'Only for printing.'],['stop',PY`        if abs(lam - lam_old) < eps:
+            break
+        lam_old = lam
+`,'Stop when λ no longer changes.'],['end',PY`    norm = math.sqrt(sum(v * v for v in x))
+    return lam, [v / norm for v in x], it`,'Make the arrow length exactly 1 and return λ, the arrow and the number of rounds.']],run:power},
+
+{id:'jacobi-eigen',as:2,g:'Eigenvalues and eigenvectors',nm:'Jacobi rotations',ru:'метод вращений Якоби',
+idea:'If a matrix has numbers only on the diagonal, these numbers are its eigenvalues. So we turn the matrix little by little, like a Rubik’s cube. Each turn kills the biggest number outside the diagonal. When all of them are 0, read the answers from the diagonal.',
+fx:'A′ = Jᵀ·A·J,  tan 2θ = 2aₚq / (aqq − aₚₚ)',wh:['aₚq is the biggest number outside the diagonal, in row p and column q.','θ is the [[rotation angle|угол поворота]] that makes it 0.','J is the [[rotation matrix|матрица вращения]]. A rotation does not change the eigenvalues.'],
+good:['Finds all eigenvalues and all eigenvectors.','Reliable and exact.'],bad:['Only for [[symmetric matrices|симметричные матрицы]].','Slow for big matrices.'],
+speak:'Jacobi’s eigenvalue method works for symmetric matrices. I find the biggest element outside the diagonal and choose a rotation angle that makes it zero. I multiply J transposed, A and J. The rotation keeps the eigenvalues but moves the matrix closer to a diagonal one. At the end the diagonal contains all eigenvalues, and the product of all rotations V contains the eigenvectors in its columns.',
+qa:[['A zero becomes non-zero again later. Is that a problem?','No. Each rotation makes the sum of squares outside the diagonal smaller by 2·aₚq². So in total they all go to 0.'],['Why only symmetric matrices?','One rotation kills aₚq and aqₚ together only if they are equal. Also, symmetric matrices always have real eigenvalues.'],['How can you check the result quickly?','The sum of the diagonal, the [[trace|след матрицы]], never changes. Here it is always 6: 3.414 + 2 + 0.586 = 6.']],
+code:[['s',PY`def jacobi_eigen(A, eps=1e-10, maxit=100, verbose=False):
+    n = len(A)
+    A = [row[:] for row in A]
+    V = identity(n)
+    rotations = 0
+`,'Copy A so the original is safe. V will collect all rotations.'],['big',PY`    for _ in range(maxit):
+        p, q = max(((i, j) for i in range(n) for j in range(i + 1, n)),
+                   key=lambda ij: abs(A[ij[0]][ij[1]]))
+        if abs(A[p][q]) < eps:
+            break
+`,'Look at all cells above the diagonal and find the biggest one. If even the biggest is almost 0, finish.'],['ang',PY`        theta = 0.5 * math.atan2(2 * A[p][q], A[q][q] - A[p][p])
+        c, s = math.cos(theta), math.sin(theta)
+`,'Calculate the angle that turns this number into 0. `atan2` also works when the bottom of the fraction is 0.'],['rot',PY`        J = identity(n)
+        J[p][p] = c
+        J[q][q] = c
+        J[p][q] = s
+        J[q][p] = -s
+        A = matmul(transpose(J), matmul(A, J))
+        V = matmul(V, J)
+        rotations += 1
+`,'Build the rotation matrix from the sine and cosine. Turn A and save the turn in V.'],['v',PY`        if verbose:
+            print(f"  вращение {rotations} в плоскости ({p + 1},{q + 1}): "
+                  f"диагональ = {[round(A[i][i], 4) for i in range(n)]}")
+`,'Only for printing.'],['end',PY`    eigenvalues = [A[i][i] for i in range(n)]
+    return eigenvalues, V, rotations`,'Read the eigenvalues from the diagonal.']],run:rot}];
+
+const INTRO={1:{h:'We look for the x where the curve hits zero',ru:'корень уравнения',
+ p:'The equation x³ − x − 2 = 0 has no easy school formula. So we do not solve it exactly. We make a guess, check it, and make a better guess. All six methods do this. They differ only in <b>how they choose the next guess</b>.',
+ words:[['Function f(x)','функция','A machine: you put in x, you get a number. On the picture it is the height of the curve.'],['Root','корень','The x where f(x) = 0. The curve crosses the zero line there.'],['Iteration','итерация','One repeat: old guess in, better guess out.'],['Tolerance, tol','точность','How small an error is good enough. Here 0.000001.'],['Convergence','сходимость','The guesses get closer and closer to the answer. If they run away, it is divergence (расходимость).'],['Order of convergence','порядок сходимости','How fast it gets close. Linear (order 1): the error becomes a few times smaller each step. Quadratic (order 2): correct digits roughly double.'],['Derivative f′(x)','производная','How steep the curve is at this point.'],['Interval [a, b]','отрезок','All numbers from a to b.']],
+ code:[['',PY`def f(x):
+    return x**3 - x - 2
+def df(x):
+    return 3 * x**2 - 1
+def g(x):
+    return (x + 2)**(1 / 3)
+`,'`f` is the equation. `df` is its derivative, used only by Newton. `g` is the same equation rewritten as x = ∛(x + 2), used only by fixed-point iteration.'],['',PY`if __name__ == "__main__":
+    print("Bisection:", bisection(f, 1.0, 2.0))
+    print("Fixed-point:", fixed_point(g, 1.5))
+    print("Newton-Raphson:", newton_raphson(f, df, 1.5))
+    print("Secant:", secant(f, 1.0, 2.0))
+    print("False position:", false_position(f, 1.0, 2.0))
+    print("Muller:", muller(f, 0.0, 1.0, 2.0))`,'This part runs when you start the file. Every method solves the same equation and prints two things: the root and the number of steps.']]},
+2:{h:'Three unknown numbers, three clues',ru:'система линейных уравнений, СЛАУ',
+ p:'Find x₁, x₂, x₃ that fit all three equations at once. The answer is (1, 2, 3). <b>Direct</b> methods calculate it in a fixed number of steps. <b>Iterative</b> methods guess and improve. The other four methods find the inverse matrix and the eigenvalues.',
+ words:[['Matrix','матрица','A table of numbers. A is the table of coefficients.'],['Vector','вектор','One column of numbers, for example b = (5, 13, 18).'],['Diagonal','диагональ','The cells from top left to bottom right: 4, 6, 5.'],['Identity matrix, E','единичная матрица','1s on the diagonal, 0s elsewhere. It works like the number 1: A · E = A.'],['Inverse matrix, A⁻¹','обратная матрица','A · A⁻¹ = E. Like 4 · 0.25 = 1.'],['Determinant','определитель','One number calculated from a square matrix. If it is 0, there is no single solution.'],['Diagonal dominance','диагональное преобладание','In each row the diagonal number is bigger than all others together (without signs). Then Jacobi and Seidel surely converge.'],['Eigenvalue and eigenvector','собственное значение и собственный вектор','An arrow that the matrix only stretches, and the number that says how much.']],
+ code:[['',PY`def matmul(A, B):
+    n, m, p = len(A), len(B), len(B[0])
+    return [[sum(A[i][k] * B[k][j] for k in range(m)) for j in range(p)] for i in range(n)]
+`,'Multiply two matrices. Each new cell is "row of A times column of B": multiply in pairs and add up.'],['',PY`def transpose(A):
+    return [list(row) for row in zip(*A)]
+def mat_vec(A, x):
+    return [sum(a * xi for a, xi in zip(row, x)) for row in A]
+`,'`transpose` swaps rows and columns. `mat_vec` multiplies a matrix by a vector.'],['',PY`def identity(n):
+    return [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
+def max_abs_diff(x, y):
+    return max(abs(a - b) for a, b in zip(x, y))
+`,'`identity` builds the matrix E. `max_abs_diff` finds the biggest difference between two lists; the iterative methods use it to know when to stop.'],['',PY`def print_vec(name, v):
+    print(f"{name}: [" + ", ".join(f"{t:.6f}" for t in v) + "]")
+def print_matrix(name, M):
+    print(name)
+    for row in M:
+        print("   [" + ", ".join(f"{t:10.6f}" for t in row) + "]")
+`,'Only for nice printing. No maths here.']]}};
+const NEED={bisection:'Two ends with different signs','false-position':'Two ends with different signs','fixed-point':'x = g(x) and one guess',newton:'The derivative and one guess',secant:'Any two guesses',muller:'Any three guesses'};
+const SPEED={bisection:'Slow, never fails','false-position':'Slow or medium, never fails','fixed-point':'Medium, depends on g',newton:'Fastest, needs a good start',secant:'Fast, can run away',muller:'Fast, also complex roots'};
+</script>
+
+<script>
+/* ---------- The page ---------- */
+let st={id:'a1',i:0,p:'cubic',tol:1e-6,see:true,om:1.1},S=[],timer=null,done={};
+try{done=JSON.parse(localStorage.getItem('nm-done')||'{}')||{}}catch{}
+const cur=()=>METHODS.find(m=>m.id===st.id),asg=()=>cur()?cur().as:+st.id[1];
+const opts=o=>({p:'cubic',tol:1e-6,see:false,om:1.1,...o});
+const stepsOf=(m,o)=>m.id==='iterative-inverse'?m.run().length:m.run(opts(o)).filter(s=>/^(Step|Round|Rotation)/.test(s.h)).length;
+const codeRows=c=>c.map(([t,p,x])=>`<div class="row" data-t="${t}"><pre>${esc(p.replace(/\n+$/,''))}</pre><p>${T(x)}</p></div>`).join('');
+
+function nav(){
+ const a=asg();$('as1').setAttribute('aria-pressed',a===1);$('as2').setAttribute('aria-pressed',a===2);
+ const ms=METHODS.filter(m=>m.as===a),b=(id,t)=>`<button data-go="${id}" aria-pressed="${st.id===id}">${t}</button>`;
+ $('pick').innerHTML=`<div class="grp"><span>Begin</span>${b('a'+a,'Start here')}</div>`+[...new Set(ms.map(m=>m.g))].map(g=>`<div class="grp"><span>${g}</span>${ms.filter(m=>m.g===g).map(m=>b(m.id,(done[m.id]?'✓ ':'')+m.nm)).join('')}</div>`).join('');
+ $('count').textContent=`You can explain ${METHODS.filter(m=>done[m.id]).length} of ${METHODS.length} methods`;
+}
+function intro(a){
+ const I=INTRO[a],ms=METHODS.filter(m=>m.as===a);
+ const th=a===1?['Method','What you give it','Steps','In short']:['Method','What it does','Rounds','In short'];
+ const what={cramer:'Solves the system','gauss':'Solves the system','gauss-jordan':'Solves the system',jacobi:'Solves the system',seidel:'Solves the system',relaxation:'Solves the system','iterative-inverse':'Finds A⁻¹',lu:'Finds A⁻¹',power:'Finds the biggest eigenvalue','jacobi-eigen':'Finds all eigenvalues'};
+ const shrt={cramer:'Determinants. Small systems only','gauss':'Zeros below the diagonal, then back up','gauss-jordan':'Zeros everywhere except the diagonal',jacobi:'Uses only old numbers',seidel:'Uses new numbers at once',relaxation:'Seidel plus a gas pedal ω','iterative-inverse':'Guess X, repair it',lu:'Two triangles, solve column by column',power:'Multiply again and again','jacobi-eigen':'Rotate until only the diagonal is left'};
+ const rows=ms.map(m=>{const k=stepsOf(m);return{m,k,c:a===1?[NEED[m.id],k,SPEED[m.id]]:[what[m.id],['cramer','gauss','gauss-jordan','lu'].includes(m.id)?'direct':k,shrt[m.id]]}});
+ const race=a===1?rows:rows.filter(r=>['jacobi','seidel','relaxation'].includes(r.m.id)),mx=Math.max(...race.map(r=>r.k));
+ $('view').innerHTML=`<section class="band"><div class="in"><h2>${I.h}</h2><p class="ru">${I.ru}</p><p class="idea">${I.p}</p>
+ <div class="stage"><div class="pic" id="pic">${a===2?`<div class="eq" style="font-size:clamp(20px,3vw,28px);line-height:1.7">4x₁ − x₂ + x₃ = 5<br>−2x₁ + 6x₂ + x₃ = 13<br>x₁ + x₂ + 5x₃ = 18</div>`+ms3():''}</div>
+ <div><h3>${a===1?'Steps each method needs for x³ − x − 2 = 0':'Rounds each iterative method needs'}</h3>${race.map(r=>`<div class="bar ${r.k===Math.min(...race.map(q=>q.k))?'b':''}"><span>${r.m.nm.replace(' iteration','')}</span><div><i style="width:${r.k/mx*78}%"></i>${r.k}</div></div>`).join('')}
+ <p class="ru" style="font-size:14px;margin-top:12px">${a===1?'Same tolerance 0.000001 and the starting values from your file.':'Same system, start (0, 0, 0), tolerance 0.000001, ω = 1.1.'}</p>
+ <h3 style="margin-top:20px">How to use this page</h3><p>About 3 minutes per method: press Next step until the end, read the notes beside the code, say the text aloud, then mark it as learned.</p></div></div></div></section>
+ <section class="band soft"><div class="in"><h3>Words you need</h3><dl>${I.words.map(w=>`<div><dt>${w[0]} <span class="ru">(${w[1]})</span></dt><dd>${w[2]}</dd></div>`).join('')}</dl></div></section>
+ <section class="band"><div class="in"><h3>All ${ms.length} methods side by side</h3><table class="cmp stack"><thead><tr>${th.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td data-l="${th[0]}"><button data-go="${r.m.id}">${r.m.nm}</button></td>${r.c.map((c,i)=>`<td data-l="${th[i+1]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+ <section class="band"><div class="in"><h3>${a===1?'The rest of the file: the example and the start':'Helper functions used by the methods'}</h3>${codeRows(I.code)}</div></section>`;
+ if(a===1){S=[{h:'',pts:[[PR.cubic.root,'root ≈ 1.5214',1]],full:1}];st.i=0;st.p='cubic';draw()}
+}
+const ms3=()=>ms(mat(A,(i,j)=>i===j?'p':'','A, the diagonal is yellow'),op('×'),mat([[1],[2],[3]],0,'x'),op('='),mat(bv.map(v=>[v]),0,'b'));
+
+function view(){
+ clearInterval(timer);timer=null;const m=cur();nav();document.title='Numerical methods explained';
+ if(!m)return intro(asg());
+ const o=m.as===1?`<div class="opts"><label for="fp">Equation<select id="fp">${Object.entries(PR).map(([k,p])=>`<option value="${k}" ${k===st.p?'selected':''}>${p.name}</option>`).join('')}</select></label>${m.see?`<label for="fs">First guess<select id="fs"><option value="1" ${st.see?'selected':''}>Far away, easier to see</option><option value="0" ${st.see?'':'selected'}>Close to the root${st.p==='cubic'?', as in your file':''}</option></select></label>`:''}<label for="ft">Tolerance (точность)<select id="ft">${[1e-2,1e-4,1e-6,1e-8].map(t=>`<option value="${t}" ${t===st.tol?'selected':''}>${t.toFixed(8).replace(/0+$/,'')}</option>`).join('')}</select></label></div>`:m.it==='sor'?`<div class="opts"><label for="fo" style="flex:1;max-width:420px"><span>ω = <b id="omv">${n(st.om,2)}</b>, <span id="omk"></span></span><input type="range" id="fo" min="0.5" max="1.95" step="0.05" value="${st.om}"></label></div>`:'';
+ const same=METHODS.filter(x=>x.as===m.as),ix=same.indexOf(m),nxm=same[ix+1];
+ $('view').innerHTML=`<section class="band"><div class="in"><h2>${m.nm} <span class="ru">(${m.ru})</span></h2><p class="idea">${T(m.idea)}</p>${o}
+ <div class="stage"><div class="pic" id="pic"></div><div class="now"><h3 id="h"></h3><div class="say" id="say" aria-live="polite"></div><div><input type="range" id="sl" min="0" step="1" aria-label="Step"><div class="ctl"><button id="prev">Back</button><button id="play">Play</button><button id="next">Next step</button></div></div></div></div>
+ ${m.as===1||m.it||m.id==='power'?`<div class="two" style="margin-top:22px"><div><h3>${m.it?'The guess after each round':m.id==='power'?'λ after each round':'The guess after each step'}</h3><p class="ru" style="font-size:14px">${m.it?'The answer is 1, 2, 3.':'Yellow digits are already correct.'}</p><div class="dg" id="dg"></div></div><div id="side"></div></div>`:''}</div></section>
+ <section class="band soft"><div class="in two"><div><h3>The formula</h3><div class="fx">${m.fx}</div><ul>${m.wh.map(w=>`<li>${T(w)}</li>`).join('')}</ul></div><div><h3>Good</h3><ul>${m.good.map(w=>`<li>${T(w)}</li>`).join('')}</ul><h3 style="margin-top:18px">Bad</h3><ul>${m.bad.map(w=>`<li>${T(w)}</li>`).join('')}</ul></div></div></section>
+ <section class="band"><div class="in"><h3>The code, block by block</h3><p class="ru">The highlighted blocks are the ones working in the current step above.</p><div id="code">${codeRows(m.code)}</div></div></section>
+ <section class="band soft"><div class="in two"><div><h3>Say it aloud</h3><p class="speak">${T(m.speak)}</p><button id="got" aria-pressed="${!!done[m.id]}">${done[m.id]?'✓ Learned':'Mark as learned'}</button> ${nxm?`<button data-go="${nxm.id}">Next: ${nxm.nm}</button>`:m.as===1?'<button data-go="a2">Next: Assignment 2</button>':''}</div>
+ <div><h3>The teacher may ask</h3>${m.qa.map(q=>`<details><summary>${T(q[0])}</summary><p>${T(q[1])}</p></details>`).join('')}</div></div></section>`;
+ const set=(id,f)=>{if($(id))$(id).onchange=e=>{f(e.target.value);st.i=0;view();$(id).focus()}};
+ set('fp',v=>st.p=v);set('fs',v=>st.see=v==='1');set('ft',v=>st.tol=+v);
+ if($('fo'))$('fo').oninput=e=>{st.om=+e.target.value;st.i=0;$('omv').textContent=n(st.om,2);build();show()};
+ $('sl').oninput=e=>{stop();st.i=+e.target.value;show()};
+ $('prev').onclick=()=>{stop();st.i--;show()};
+ $('next').onclick=()=>{stop();st.i=st.i>=S.length-1?0:st.i+1;show()};
+ $('play').onclick=()=>{if(timer)return stop();if(st.i>=S.length-1)st.i=0;show();$('play').textContent='Pause';timer=setInterval(()=>{if(st.i>=S.length-1)return stop();st.i++;show()},2600)};
+ $('got').onclick=()=>{done[m.id]=!done[m.id];try{localStorage.setItem('nm-done',JSON.stringify(done))}catch{}$('got').textContent=done[m.id]?'✓ Learned':'Mark as learned';$('got').setAttribute('aria-pressed',!!done[m.id]);nav()};
+ build();show();
+}
+function stop(){clearInterval(timer);timer=null;if($('play'))$('play').textContent='Play'}
+function build(){const m=cur();S=m.run(st);st.i=Math.max(0,Math.min(st.i,S.length-1));$('sl').max=S.length-1;
+ if($('omk')){const k=S.length-1;$('omk').textContent=/Stop/.test(S[k].say)?`needs ${k} rounds`:`not finished after ${k} rounds`}}
+function digits(v,root){const t=root.toFixed(10);const s=v.toFixed(10);let k=0;while(k<s.length&&s[k]===t[k])k++;if(k<=1&&s[0]!==t[0])k=0;return`<b>${s.slice(0,k)}</b>${s.slice(k)}`}
+function show(){
+ st.i=Math.max(0,Math.min(st.i,S.length-1));const m=cur(),s=S[st.i];
+ $('h').textContent=s.h;$('say').innerHTML=s.say;$('sl').value=st.i;$('prev').disabled=st.i===0;$('next').textContent=st.i===S.length-1?'Start again':'Next step';
+ if(m.as===2)$('pic').innerHTML=s.pic;else draw();
+ document.querySelectorAll('#code .row').forEach(r=>r.classList.toggle('on',s.on.includes(r.dataset.t)));
+ if($('dg')){const L=S.slice(0,st.i+1).filter(q=>q.x!==undefined),lab=m.it||m.id==='power'?'Round ':'Step ';
+  $('dg').innerHTML=L.length?L.map((q,i)=>`<div aria-current="${i===L.length-1}"><span>${q.k?lab+q.k:'Start'}</span><span>${m.it?q.x.map(v=>trim(v,6)).join(',&nbsp; '):digits(q.x,m.id==='power'?2+Math.SQRT2:PR[st.p].root)}</span></div>`).join(''):'<div>Press Next step.</div>';$('dg').scrollTop=1e6;
+  $('side').innerHTML=m.it?'<h3>How fast the error falls</h3><p class="ru" style="font-size:14px">Each grid line down means the error is 100 times smaller.</p><svg id="race" style="display:block;width:100%" height="280" role="img"></svg>':m.id==='power'?'<h3>What to notice</h3><p>The exact answer is 2 + √2 = 3.4142135624. After round 3 the first digits are already correct, and each round adds more.</p>':`<h3>What to notice</h3><p>${{bisection:'Correct digits appear slowly but steadily: about one new digit every 3 steps.','false-position':'One end of the interval never moves. The guesses come from one side only.','fixed-point':st.p==='sq'?'This g is special: its slope at the root is 0, so it is as fast as Newton. In fact it is the same formula.':'Each step reduces the error by about the same number of times. That is linear convergence.',newton:'Count the yellow digits near the end: they roughly double with every step. That is quadratic convergence.',secant:'The first steps are rough, then the digits come very fast.',muller:'Only a few steps, because a parabola copies the curve very well.'}[m.id]}</p>`;
+  if(m.it)race(m)}
+ snap()}
+
+function race(m){
+ const v=$('race'),W=v.clientWidth||500,H=280,L=44,R=92,N=12,M=[['jac','Jacobi'],['sei','Seidel'],['sor','ω = '+n(st.om,2)]].map(([k,t])=>({k,t,h:iter(k,st.om,0).H.slice(0,N+1).map(dist)}));
+ const lo=-10,X=k=>L+k/N*(W-L-R),Y=e=>{const l=Math.max(lo,Math.min(1,Math.log10(Math.max(e,1e-12))));return 14+(1-l)/(1-lo)*(H-50)};
+ let g='';for(let p=0;p>=lo;p-=2)g+=`<path d="M${L} ${Y(10**p)}H${W-R}" stroke="var(--line)"/><text x="${L-8}" y="${Y(10**p)+4}" text-anchor="end">${p?`10<tspan dy="-5" font-size="10">−${-p}</tspan>`:'1'}</text>`;
+ for(let k=0;k<=N;k+=3)g+=`<text x="${X(k)}" y="${H-14}" text-anchor="middle">${k}</text>`;
+ const ends=M.map(s=>({s,y:Y(s.h[s.h.length-1])})).sort((a,b)=>a.y-b.y);for(let i=1;i<3;i++)if(ends[i].y-ends[i-1].y<17)ends[i].y=ends[i-1].y+17;const over=ends[2].y-(H-34);if(over>0)for(let i=2;i>=0;i--)ends[i].y=Math.min(ends[i].y,H-34-(2-i)*17);
+ const line=s=>{const me=s.k===m.it;return`<path d="M${s.h.map((e,k)=>X(k).toFixed(1)+' '+Y(e).toFixed(1)).join('L')}" fill="none" stroke="${me?'var(--blue)':'var(--mut)'}" stroke-width="${me?3.5:1.8}" stroke-dasharray="${me?'':s.k==='jac'?'2 4':s.k==='sei'?'8 4':''}"><title>${s.t}: ${s.h.map((e,k)=>`round ${k}: ${e.toExponential(1)}`).join(', ')}</title></path>`};
+ g+=M.filter(s=>s.k!==m.it).map(line).join('')+M.filter(s=>s.k===m.it).map(line).join('')+ends.map(e=>`<text x="${W-R+8}" y="${e.y+4}" style="font-weight:${e.s.k===m.it?800:500}">${e.s.t}</text>`).join('');
+ const me=M.find(s=>s.k===m.it);if(st.i<=N&&me.h[st.i]!==undefined)g+=`<circle cx="${X(st.i)}" cy="${Y(me.h[st.i])}" r="6" fill="var(--y)" stroke="var(--ink)" stroke-width="2"/>`;
+ v.setAttribute('viewBox',`0 0 ${W} ${H}`);v.setAttribute('aria-label','Error of the three iterative methods by round');v.innerHTML=g+`<text x="${(L+W-R)/2}" y="${H}" text-anchor="middle">round</text>`;v.querySelectorAll('text').forEach(t=>{t.style.fontFamily='Manrope,sans-serif';if(!t.style.fontSize)t.style.fontSize='13px';t.setAttribute('fill','var(--ink)')})}
+
+function draw(){
+ const box=$('pic'),s=S[st.i],P=PR[st.p],G=s.g,W=Math.max(300,box.clientWidth-24),H=Math.min(400,Math.max(300,W*.62)),fn=G?P.g:P.f,F=G?P.G:P.R,B=58;
+ let xs=s.pts.map(p=>p[0]).concat(s.keep||[],s.drop||[]),lo=Math.min(...xs),hi=Math.max(...xs),sp=hi-lo,z=1;
+ if(s.full||s.h==='Start'||sp>.22*(F[1]-F[0])||sp<1e-15){[lo,hi]=F}else{lo-=sp*.45;hi+=sp*.45;z=(F[1]-F[0])/(hi-lo)}
+ for(const x of xs){if(x<lo)lo=x-.1*(hi-lo);if(x>hi)hi=x+.1*(hi-lo)}
+ const X=x=>(x-lo)/(hi-lo)*W,N=160,C=Array.from({length:N+1},(_,i)=>{const x=lo+(hi-lo)*i/N;return[x,fn(x)]});
+ let y0,y1;if(G){y0=lo;y1=hi}else{const yy=C.map(c=>c[1]).concat(0);y0=Math.min(...yy);y1=Math.max(...yy);const q=(y1-y0)*.1;y0-=q;y1+=q;if(z===1&&st.p==='cubic'&&!s.ln){y0=-6;y1=13}}
+ const Y=y=>8+(y1-y)/(y1-y0)*(H-B-8),pth=(f,c)=>'M'+C.map(([x])=>X(x).toFixed(1)+' '+Math.max(-4e3,Math.min(4e3,Y(f(x)))).toFixed(1)).join('L'),base=H-B;
+ let g='';const rect=(a,b,f)=>`<rect x="${X(a)}" y="0" width="${Math.max(0,X(b)-X(a))}" height="${base}" fill="${f}"/>`;
+ if(s.keep)g+=rect(...s.keep,'var(--ytint)');if(s.drop)g+=rect(...s.drop,'var(--soft)')+(X(s.drop[1])-X(s.drop[0])>90?`<text x="${(X(s.drop[0])+X(s.drop[1]))/2}" y="20" text-anchor="middle">thrown away</text>`:'');
+ if(s.keep&&X(s.keep[1])-X(s.keep[0])>90)g+=`<text x="${(X(s.keep[0])+X(s.keep[1]))/2}" y="20" text-anchor="middle">root is here</text>`;
+ if(G)g+=`<path d="M${X(lo)} ${Y(lo)}L${X(hi)} ${Y(hi)}" stroke="var(--mut)" stroke-width="1.5"/>`;else g+=`<path d="M0 ${Y(0)}H${W}" stroke="var(--mut)" stroke-width="1.5"/><text x="6" y="${Y(0)-6}">height 0</text>`;
+ g+=`<path d="${pth(fn)}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+ if(s.ln){const[a,b,k]=s.ln;g+=`<path d="${pth(x=>b+k*(x-a))}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>`}
+ if(s.q)g+=`<path d="${pth(s.q)}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-dasharray="7 4"/>`;
+ if(s.web){const w=s.web;let d=`M${X(w[0])} ${Y(G?w[0]:0)}`;for(let i=1;i<w.length;i++)d+=`L${X(w[i-1])} ${Y(w[i])}L${X(w[i])} ${Y(w[i])}`;g+=`<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>`}
+ const ps=[...s.pts].sort((a,b)=>a[0]-b[0]);let last=[-1e9,-1e9,-1e9],lab='';
+ for(const[x,t,w]of ps){const px=X(x),fy=G?x:fn(x),wd=t.length*8+8;let l=Math.max(wd/2,Math.min(W-wd/2,px)),r=0;while(r<2&&l-wd/2<last[r]+4)r++;last[r]=l+wd/2;
+  g+=`<path d="M${px} ${G?Y(x):Math.min(Y(fy),Y(0))}V${base+4}" stroke="var(--mut)" stroke-dasharray="3 4"/>`+`<circle cx="${px}" cy="${Y(fy)}" r="${w&&G?8:5}" fill="${w&&G?'var(--y)':'var(--ink)'}" stroke="var(--ink)" stroke-width="2"/>`+(w&&!G?`<circle cx="${px}" cy="${Y(0)}" r="8" fill="var(--y)" stroke="var(--ink)" stroke-width="2.5"/>`:'');
+  lab+=`<text x="${l}" y="${base+18+r*17}" text-anchor="middle" style="font-weight:${w?800:600}">${t}</text>`}
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Graph for ${s.h||'the root'}"><clipPath id="cl"><rect width="${W}" height="${base+4}"/></clipPath><g clip-path="url(#cl)">${g}</g>${lab}</svg><div class="ru" style="font-size:14px">${G?`Black curve: y = ${P.gl}. Grey line: y = x.`:`Black curve: ${P.name.replace(' (from your file)','')}.`}${s.ln?` Blue: ${cur().id==='newton'?'tangent (касательная)':'straight line through two points'}.`:s.q?' Blue: parabola.':s.web&&s.web.length>1?' Blue: the path of our guesses.':''}${z>1.5?` <b style="color:var(--ink)">Zoomed in ${z<1e4?Math.round(z):z.toExponential(0).replace('e+','·10^')} times.</b>`:''}</div>`}
+
+const snap=()=>window.claude?.hot?.snapshot?.(()=>({...st}));
+function go(id,push=1){const ok=id==='a1'||id==='a2'||METHODS.some(m=>m.id===id);st.id=ok?id:'a1';st.i=0;st.om=1.1;view();if(push)history.replaceState(null,'','#'+st.id)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);if(b.closest('#view'))scrollTo(0,0)}});
+$('as1').onclick=()=>go('a1');$('as2').onclick=()=>go('a2');
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==st.id)go(h,0)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const m=cur();if(!m){if(st.id==='a1')draw()}else show()},120)});
+const start=d=>{if(d&&d.id){st={...st,...d};view()}else go(location.hash.slice(1)||'a1',0)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
